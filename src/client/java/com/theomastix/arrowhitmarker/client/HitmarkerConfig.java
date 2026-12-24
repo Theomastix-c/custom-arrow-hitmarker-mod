@@ -1,0 +1,60 @@
+package com.theomastix.arrowhitmarker.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class HitmarkerConfig {
+    public static class Style {
+        public String color = "#FFFFFF";
+        public int gap = 4;          // distance from crosshair
+        public int length = 5;       // length of each line
+        public int durationMs = 300;
+        public boolean sound = true;
+        public float volume = 0.5F;
+        public float pitch = 1.0F;
+
+        public Style() {}
+
+        public Style(String color) {
+            this.color = color;
+        }
+
+        public int rgb() {
+            try {
+                return Integer.parseInt(color.replace("#", ""), 16) & 0xFFFFFF;
+            } catch (NumberFormatException e) {
+                return 0xFFFFFF;
+            }
+        }
+    }
+
+    public Style bow = new Style();
+    public Style crossbow = new Style("#FFD700");
+    public Style trident = new Style("#00FFFF");
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static HitmarkerConfig instance = new HitmarkerConfig();
+
+    public static HitmarkerConfig get() {
+        return instance;
+    }
+
+    public static void load() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve("arrowhitmarker.json");
+        try {
+            if (Files.exists(path)) {
+                HitmarkerConfig loaded = GSON.fromJson(Files.readString(path), HitmarkerConfig.class);
+                if (loaded != null) instance = loaded;
+            } else {
+                Files.writeString(path, GSON.toJson(instance));
+            }
+        } catch (IOException | RuntimeException e) {
+            System.err.println("[arrowhitmarker] Could not load config, using defaults: " + e.getMessage());
+        }
+    }
+}
