@@ -26,15 +26,17 @@ public class DamageEventMixin {
 
         boolean mine = packet.sourceCauseId() == player.getId();
         boolean arrow = packet.sourceType().is(DamageTypes.ARROW);
+        boolean trident = packet.sourceType().is(DamageTypes.TRIDENT);
 
-        if (mine && arrow && packet.entityId() != player.getId()) {
-            LOGGER.info("Arrow hit! target={} arrow={}", packet.entityId(), packet.sourceDirectId());
+        if (mine && (arrow || trident) && packet.entityId() != player.getId()) {
+            LOGGER.info("Hit! target={} projectile={}", packet.entityId(), packet.sourceDirectId());
 
             var level = Minecraft.getInstance().level;
             boolean targetIsPlayer = level != null
                     && level.getEntity(packet.entityId()) instanceof Player;
 
-            HitmarkerHud.trigger(!targetIsPlayer);
+            // the server already dings for arrows on players, but not for tridents
+            HitmarkerHud.trigger(trident || !targetIsPlayer);
         }
     }
 }
