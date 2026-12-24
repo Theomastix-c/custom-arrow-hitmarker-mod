@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,7 +29,12 @@ public class DamageEventMixin {
 
         if (mine && arrow && packet.entityId() != player.getId()) {
             LOGGER.info("Arrow hit! target={} arrow={}", packet.entityId(), packet.sourceDirectId());
-            HitmarkerHud.trigger();
+
+            var level = Minecraft.getInstance().level;
+            boolean targetIsPlayer = level != null
+                    && level.getEntity(packet.entityId()) instanceof Player;
+
+            HitmarkerHud.trigger(!targetIsPlayer);
         }
     }
 }

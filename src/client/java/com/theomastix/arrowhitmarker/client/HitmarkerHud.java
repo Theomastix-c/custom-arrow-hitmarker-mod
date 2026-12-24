@@ -1,15 +1,24 @@
 package com.theomastix.arrowhitmarker.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.Holder;
 
 public class HitmarkerHud {
     private static final long DURATION_MS = 300;
     private static long hitTime = 0;
 
-    public static void trigger() {
+    public static void trigger(boolean playSound) {
         hitTime = System.currentTimeMillis();
+
+        if (playSound) {
+            Minecraft.getInstance().getSoundManager().play(
+                    SimpleSoundInstance.forUI(Holder.direct(SoundEvents.ARROW_HIT_PLAYER), 1.0F, 0.5F));
+        }
     }
 
     public static void register() {
