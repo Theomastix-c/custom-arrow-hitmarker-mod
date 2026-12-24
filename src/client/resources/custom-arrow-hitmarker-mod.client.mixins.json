@@ -3,7 +3,8 @@
 	"package": "com.theomastix.arrowhitmarker.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExampleClientMixin"
+		"ExampleClientMixin",
+		"DamageEventMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
