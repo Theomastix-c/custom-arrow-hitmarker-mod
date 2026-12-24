@@ -10,9 +10,11 @@ import java.nio.file.Path;
 
 public class HitmarkerConfig {
     public static class Style {
+        public String design = "x";          // x, plus, corners, circle
+        public String soundType = "arrow";   // arrow, orb, bell, pling, anvil
         public String color = "#FFFFFF";
-        public int gap = 4;          // distance from crosshair
-        public int length = 5;       // length of each line
+        public int gap = 4;
+        public int length = 5;
         public int durationMs = 300;
         public boolean sound = true;
         public float volume = 0.5F;
@@ -49,12 +51,13 @@ public class HitmarkerConfig {
         try {
             if (Files.exists(path)) {
                 HitmarkerConfig loaded = GSON.fromJson(Files.readString(path), HitmarkerConfig.class);
-                if (loaded != null) instance = loaded;
-            } else {
-                Files.writeString(path, GSON.toJson(instance));
+                if (loaded == null) return;
+                instance = loaded;
             }
+            // rewrite so newly added options show up in the file
+            Files.writeString(path, GSON.toJson(instance));
         } catch (IOException | RuntimeException e) {
-            System.err.println("[arrowhitmarker] Could not load config, using defaults: " + e.getMessage());
+            System.err.println("[arrowhitmarker] Could not load config: " + e.getMessage());
         }
     }
 }
