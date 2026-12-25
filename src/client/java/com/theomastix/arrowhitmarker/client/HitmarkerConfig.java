@@ -65,9 +65,15 @@ public class HitmarkerConfig {
     public Style trident = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
-    public Target crystal = new Target();
+    public Target crystal = crystalTarget();
     public boolean killEnabled = false;
     public Style kill = killStyle();
+
+    private static Target crystalTarget() {
+        Target t = new Target();
+        t.enabled = false;
+        return t;
+    }
 
     private static Style killStyle() {
         Style s = new Style("#FF0000");
@@ -82,6 +88,27 @@ public class HitmarkerConfig {
 
     public static HitmarkerConfig get() {
         return instance;
+    }
+
+    public static String snapshot() {
+        return GSON.toJson(instance);
+    }
+
+    public static void restore(String json) {
+        instance = GSON.fromJson(json, HitmarkerConfig.class);
+    }
+
+    public static void reset() {
+        instance = new HitmarkerConfig();
+    }
+
+    public static void save() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve("arrowhitmarker.json");
+        try {
+            Files.writeString(path, GSON.toJson(instance));
+        } catch (IOException e) {
+            System.err.println("[arrowhitmarker] Could not save config: " + e.getMessage());
+        }
     }
 
     public static void load() {

@@ -1,156 +1,258 @@
 package com.theomastix.arrowhitmarker.client;
 
-import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-import java.io.IOException;
-import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 public class HitmarkerConfigScreen extends Screen {
-    private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident"};
+    private static final String[] TABS = {"Bow", "Crossbow", "Trident", "Kill", "General"};
+    private static final int KILL = 3;
+    private static final int GENERAL = 4;
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
     private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
     private static final int[][] SIZE_VALUES = {{3, 3}, {4, 5}, {6, 8}}; // gap, length
 
     private final Screen parent;
-    private int weapon = 0;
-    private boolean killTab = false;
+    private final String before = HitmarkerConfig.snapshot(); // for Cancel
+    private int tab = 0;
+    private int rowY;
+    private final List<Button> resetButtons = new ArrayList<>();
+
+    // the reset arrow, drawn by hand because the font's symbol is tiny
+    private static final String[] RESET_ICON = {
+            "...#.....",
+            "..##.....",
+            ".######..",
+            "..##...#.",
+            "...#....#",
+            "#.......#",
+            "#.......#",
+            ".#.....#.",
+            "..#####.."
+    };
 
     public HitmarkerConfigScreen(Screen parent) {
         super(Component.literal("Arrow Hitmarker Settings"));
         this.parent = parent;
     }
 
-    private HitmarkerConfig.Style style() {
-        var config = HitmarkerConfig.get();
-        if (killTab) return config.kill;
-        return weapon == 0 ? config.bow : weapon == 1 ? config.crossbow : config.trident;
+    private static HitmarkerConfig.Style styleOf(HitmarkerConfig config, int tab) {
+        return switch (tab) {
+            case 1 -> config.crossbow;
+            case 2 -> config.trident;
+            case KILL -> config.kill;
+            default -> config.bow;
+        };
     }
 
     @Override
     protected void init() {
-        var style = style();
-        var config = HitmarkerConfig.get();
-        int left = width / 2 - 100;
-
-        if (killTab) {
-            button("Kill marker: " + onOff(config.killEnabled), left, 62, 200,
-                    () -> config.killEnabled = !config.killEnabled);
-        } else {
-            button("Weapon: " + WEAPONS[weapon], left, 62, 200,
-                    () -> weapon = (weapon + 1) % WEAPONS.length);
+        resetButtons.clear();
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            // weapons on the left, the other pages set slightly apart
+            int x = width / 2 - 155 + i * 60 + (i >= KILL ? 10 : 0);
+            Button button = button(TABS[i], x, 4, 60, () -> tab = index);
+            button.active = i != tab; // the open tab is greyed out
         }
 
-        button("Design: " + style.design, left, 84, 200,
-                () -> style.design = next(HitmarkerHud.DESIGNS, style.design));
+        rowY = 60;
+        if (tab == GENERAL) {
+            generalRows();
+        } else {
+            styleRows();
+        }
 
-        // size and color share a row so everything fits on small screens
-        int size = sizeIndex(style);
-        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 106, 98, () -> {
-            int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
-            style.gap = values[0];
-            style.length = values[1];
+        int bottom = height - 24;
+        button("Cancel", width / 2 - 155, bottom, 153, () -> {
+            HitmarkerConfig.restore(before);
+            onClose();
         });
+        button("Apply Changes", width / 2 + 2, bottom, 153, this::onClose);
+    }
+
+    private void styleRows() {
+        var config = HitmarkerConfig.get();
+        var style = styleOf(config, tab);
+        var fallback = styleOf(new HitmarkerConfig(), tab);
+        int x = width / 2 - 20;
+
+        if (tab == KILL) {
+            toggle("Kill Marker", null,
+                    config.killEnabled,
+                    () -> config.killEnabled = !config.killEnabled,
+                    () -> config.killEnabled = false);
+        }
+
+        row("Design", null,
+                cycle(style.design, x, 150,
+                        () -> style.design = next(HitmarkerHud.DESIGNS, style.design)),
+                () -> style.design = fallback.design);
+
+        int size = sizeIndex(style);
+        row("Size", null,
+                cycle(size < 0 ? "Custom" : SIZES[size], x, 150, () -> {
+                    int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
+                    style.gap = values[0];
+                    style.length = values[1];
+                }),
+                () -> {
+                    style.gap = fallback.gap;
+                    style.length = fallback.length;
+                });
 
         int color = Arrays.asList(COLORS).indexOf(style.color);
-        button("Color: " + (color < 0 ? "Custom" : COLOR_NAMES[color]), left + 102, 106, 98,
-                () -> style.color = next(COLORS, style.color));
+        row("Color", null,
+                cycle(color < 0 ? "Custom" : COLOR_NAMES[color], x, 150,
+                        () -> style.color = next(COLORS, style.color)),
+                () -> style.color = fallback.color);
 
-        button("Sound: " + (style.sound ? style.soundType : "off"), left, 128, 200, () -> {
-            String[] sounds = HitmarkerHud.SOUNDS;
-            if (!style.sound) {
-                style.sound = true;
-                style.soundType = sounds[0];
-            } else if (style.soundType.equals(sounds[sounds.length - 1])) {
-                style.sound = false;
-            } else {
-                style.soundType = next(sounds, style.soundType);
-            }
-            if (style.sound) HitmarkerHud.playSound(style);
-        });
+        button("\u266A", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style));
+        row("Sound", null,
+                cycle(style.sound ? style.soundType : "off", x, 128, () -> nextSound(style)),
+                () -> {
+                    style.sound = fallback.sound;
+                    style.soundType = fallback.soundType;
+                });
 
-        var defaults = new HitmarkerConfig();
-        var defaultStyle = killTab ? defaults.kill : defaults.bow;
+        row("Volume", null,
+                addRenderableWidget(new Slider(x, rowY, 0, 20,
+                        Math.round(style.volume * 20),
+                        v -> v * 5 + "%",
+                        v -> style.volume = v / 20F,
+                        () -> preview(style))),
+                () -> {
+                    style.volume = fallback.volume;
+                    preview(style);
+                });
 
-        int percent = Math.round(style.volume * 100);
-        button("-", left, 150, 30, () -> setVolume(style, percent - 10));
-        button("Volume: " + percent + "%", left + 32, 150, 100, () -> HitmarkerHud.playSound(style));
-        button("+", left + 134, 150, 30, () -> setVolume(style, percent + 10));
-        button("Reset", left + 166, 150, 34,
-                () -> setVolume(style, Math.round(defaultStyle.volume * 100)));
+        // pitch is handled in tenths: 5 to 20 means 0.5 to 2.0
+        row("Pitch", null,
+                addRenderableWidget(new Slider(x, rowY, 5, 20,
+                        Math.round(style.pitch * 10),
+                        v -> v / 10 + "." + v % 10,
+                        v -> style.pitch = v / 10F,
+                        () -> preview(style))),
+                () -> {
+                    style.pitch = fallback.pitch;
+                    preview(style);
+                });
+    }
 
-        // pitch is handled in tenths to avoid rounding drift
-        int tenths = Math.round(style.pitch * 10);
-        button("-", left, 172, 30, () -> setPitch(style, tenths - 1));
-        button("Pitch: " + tenths / 10 + "." + tenths % 10, left + 32, 172, 100,
-                () -> HitmarkerHud.playSound(style));
-        button("+", left + 134, 172, 30, () -> setPitch(style, tenths + 1));
-        button("Reset", left + 166, 172, 34,
-                () -> setPitch(style, Math.round(defaultStyle.pitch * 10)));
+    private static void preview(HitmarkerConfig.Style style) {
+        if (style.sound) HitmarkerHud.playSound(style);
+    }
 
-        if (!killTab) {
-            button("Mob: " + onOff(config.mob.enabled), left, 194, 64,
-                    () -> config.mob.enabled = !config.mob.enabled);
-            button("Player: " + onOff(config.player.enabled), left + 68, 194, 64,
-                    () -> config.player.enabled = !config.player.enabled);
-            button("Crystal: " + onOff(config.crystal.enabled), left + 136, 194, 64,
-                    () -> config.crystal.enabled = !config.crystal.enabled);
+    private void generalRows() {
+        var config = HitmarkerConfig.get();
+        toggle("Mobs", "Show hitmarkers when you hit mobs.", config.mob.enabled,
+                () -> config.mob.enabled = !config.mob.enabled,
+                () -> config.mob.enabled = true);
+        toggle("Players", "Show hitmarkers when you hit players.", config.player.enabled,
+                () -> config.player.enabled = !config.player.enabled,
+                () -> config.player.enabled = true);
+        toggle("End Crystals", "Show hitmarkers when you hit end crystals.", config.crystal.enabled,
+                () -> config.crystal.enabled = !config.crystal.enabled,
+                () -> config.crystal.enabled = false);
+
+        // set apart from the other rows; Cancel still undoes it
+        button("\u00A7cReset All Settings", width / 2 - 75, rowY + 22, 150, HitmarkerConfig::reset);
+    }
+
+    private void toggle(String name, String help, boolean on, Runnable flip, Runnable reset) {
+        Component text = Component.literal(on ? "\u00A7aOn" : "\u00A7cOff");
+        row(name, help, addRenderableWidget(Button.builder(text, b -> {
+            flip.run();
+            rebuildWidgets();
+        }).bounds(width / 2 - 20, rowY, 150, 20).build()), reset);
+    }
+
+    // adds the label, tooltip and reset button, then moves down a line
+    private void row(String name, String help, AbstractWidget control, Runnable reset) {
+        var label = new StringWidget(width / 2 - 155, rowY, 130, 20, Component.literal(name), font);
+        addRenderableWidget(label);
+        if (help != null) {
+            var tooltip = Tooltip.create(Component.literal(help));
+            label.setTooltip(tooltip);
+            control.setTooltip(tooltip);
         }
-
-        // switches between the weapon page and the kill marker page
-        button(killTab ? "Back to Weapons" : "Kill Marker...", left, 216, 98,
-                () -> killTab = !killTab);
-        button("Done", left + 102, 216, 98, null);
+        resetButtons.add(button("", width / 2 + 134, rowY, 20, reset));
+        rowY += 22;
     }
 
-    private void setVolume(HitmarkerConfig.Style style, int percent) {
-        style.volume = Math.max(0, Math.min(100, percent)) / 100F;
-        HitmarkerHud.playSound(style);
+    private Button cycle(String text, int x, int w, Runnable action) {
+        return button(text, x, rowY, w, action);
     }
 
-    private void setPitch(HitmarkerConfig.Style style, int tenths) {
-        style.pitch = Math.max(5, Math.min(20, tenths)) / 10F;
-        HitmarkerHud.playSound(style);
-    }
-
-    private void button(String label, int x, int y, int w, Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label), b -> {
-            if (action == null) {
-                onClose();
-            } else {
-                action.run();
-                rebuildWidgets();
-            }
+    private Button button(String text, int x, int y, int w, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.literal(text), b -> {
+            action.run();
+            // don't rebuild if the action closed the screen
+            if (minecraft.gui.screen() == this) rebuildWidgets();
         }).bounds(x, y, w, 20).build());
+    }
+
+    private void nextSound(HitmarkerConfig.Style style) {
+        String[] sounds = HitmarkerHud.SOUNDS;
+        if (!style.sound) {
+            style.sound = true;
+            style.soundType = sounds[0];
+        } else if (style.soundType.equals(sounds[sounds.length - 1])) {
+            style.sound = false;
+        } else {
+            style.soundType = next(sounds, style.soundType);
+        }
+        if (style.sound) HitmarkerHud.playSound(style);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
 
+        // drawn after the buttons so the icons sit on top
+        for (Button button : resetButtons) {
+            int left = button.getX() + 5;
+            int top = button.getY() + 5;
+            drawIcon(graphics, left + 1, top + 1, 0xFF3F3F3F); // shadow
+            drawIcon(graphics, left, top, 0xFFFFFFFF);
+        }
+        if (tab == GENERAL) return;
+
         // preview with a fake crosshair
+        var style = styleOf(HitmarkerConfig.get(), tab);
         int x = width / 2;
-        int y = 43;
+        int y = 42;
         graphics.fill(x - 4, y, x + 5, y + 1, 0xFFAAAAAA);
         graphics.fill(x, y - 4, x + 1, y + 5, 0xFFAAAAAA);
-        HitmarkerHud.drawShape(graphics, style(), x, y, 0xFF000000 | style().rgb());
+        HitmarkerHud.drawShape(graphics, style, x, y, 0xFF000000 | style.rgb());
+    }
+
+    private static void drawIcon(GuiGraphicsExtractor graphics, int x, int y, int color) {
+        for (int row = 0; row < RESET_ICON.length; row++) {
+            for (int col = 0; col < RESET_ICON[row].length(); col++) {
+                if (RESET_ICON[row].charAt(col) == '#') {
+                    graphics.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+                }
+            }
+        }
     }
 
     @Override
     public void onClose() {
-        try {
-            var path = FabricLoader.getInstance().getConfigDir().resolve("arrowhitmarker.json");
-            var gson = new GsonBuilder().setPrettyPrinting().create();
-            Files.writeString(path, gson.toJson(HitmarkerConfig.get()));
-        } catch (IOException e) {
-            System.err.println("[arrowhitmarker] Could not save config: " + e.getMessage());
-        }
+        HitmarkerConfig.save();
         minecraft.gui.setScreen(parent);
     }
 
@@ -165,7 +267,45 @@ public class HitmarkerConfigScreen extends Screen {
         return options[(Arrays.asList(options).indexOf(current) + 1) % options.length];
     }
 
-    private static String onOff(boolean value) {
-        return value ? "On" : "Off";
+    // a slider over whole numbers from min to max
+    private static class Slider extends AbstractSliderButton {
+        private final int min;
+        private final int max;
+        private final IntFunction<String> text;
+        private final IntConsumer apply;
+        private final Runnable released;
+
+        Slider(int x, int y, int min, int max, int current,
+               IntFunction<String> text, IntConsumer apply, Runnable released) {
+            super(x, y, 150, 20, Component.empty(),
+                    Math.max(0, Math.min(1, (current - min) / (double) (max - min))));
+            this.min = min;
+            this.max = max;
+            this.text = text;
+            this.apply = apply;
+            this.released = released;
+            updateMessage();
+        }
+
+        private int number() {
+            return min + (int) Math.round(value * (max - min));
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.literal(text.apply(number())));
+        }
+
+        @Override
+        protected void applyValue() {
+            apply.accept(number());
+        }
+
+        // fires once after a click or a drag
+        @Override
+        public void onRelease(MouseButtonEvent event) {
+            super.onRelease(event);
+            released.run();
+        }
     }
 }
