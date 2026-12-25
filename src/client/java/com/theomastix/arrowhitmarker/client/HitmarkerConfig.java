@@ -65,6 +65,7 @@ public class HitmarkerConfig {
     public Style trident = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
+    public Target crystal = new Target();
     public boolean killEnabled = false;
     public Style kill = killStyle();
 

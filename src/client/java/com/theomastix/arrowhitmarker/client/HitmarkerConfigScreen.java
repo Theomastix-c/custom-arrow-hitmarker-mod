@@ -95,10 +95,12 @@ public class HitmarkerConfigScreen extends Screen {
                 () -> setPitch(style, Math.round(defaultStyle.pitch * 10)));
 
         if (!killTab) {
-            button("Mobs: " + onOff(config.mob.enabled), left, 194, 98,
+            button("Mob: " + onOff(config.mob.enabled), left, 194, 64,
                     () -> config.mob.enabled = !config.mob.enabled);
-            button("Players: " + onOff(config.player.enabled), left + 102, 194, 98,
+            button("Player: " + onOff(config.player.enabled), left + 68, 194, 64,
                     () -> config.player.enabled = !config.player.enabled);
+            button("Crystal: " + onOff(config.crystal.enabled), left + 136, 194, 64,
+                    () -> config.crystal.enabled = !config.crystal.enabled);
         }
 
         // switches between the weapon page and the kill marker page

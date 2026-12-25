@@ -13,6 +13,7 @@ public class ArrowhitmarkerClient implements ClientModInitializer {
 		HitmarkerConfig.load();
 		HitmarkerHud.register();
 		KillTracker.register();
+		CrystalTracker.register();
 		HitmarkerCommands.register();
 
 		// unbound by default; players set it in Options > Controls

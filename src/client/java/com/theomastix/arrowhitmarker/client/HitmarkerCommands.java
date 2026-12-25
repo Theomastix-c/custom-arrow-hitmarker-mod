@@ -37,6 +37,9 @@ public class HitmarkerCommands {
             root.then(option("players", onOff,
                     v -> HitmarkerConfig.get().player.enabled = v.equals("on")));
 
+            root.then(option("crystals", onOff,
+                    v -> HitmarkerConfig.get().crystal.enabled = v.equals("on")));
+
             var kill = weapon("kill", () -> HitmarkerConfig.get().kill);
             for (String value : onOff) {
                 kill.then(ClientCommands.literal(value).executes(ctx -> {

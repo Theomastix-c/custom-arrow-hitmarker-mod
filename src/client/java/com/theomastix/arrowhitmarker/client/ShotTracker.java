@@ -23,6 +23,10 @@ public class ShotTracker {
         SHOTS.put(entityId, isHoldingCrossbow(player));
     }
 
+    public static Iterable<Integer> ids() {
+        return SHOTS.keySet();
+    }
+
     public static boolean isCrossbow(int projectileId) {
         return SHOTS.getOrDefault(projectileId, false);
     }

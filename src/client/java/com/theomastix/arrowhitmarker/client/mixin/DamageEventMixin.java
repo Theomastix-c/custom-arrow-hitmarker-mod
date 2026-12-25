@@ -1,5 +1,6 @@
 package com.theomastix.arrowhitmarker.client.mixin;
 
+import com.theomastix.arrowhitmarker.client.CrystalTracker;
 import com.theomastix.arrowhitmarker.client.HitmarkerConfig;
 import com.theomastix.arrowhitmarker.client.HitmarkerHud;
 import com.theomastix.arrowhitmarker.client.ShotTracker;
@@ -8,7 +9,9 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,6 +34,20 @@ public class DamageEventMixin {
         if (player == null) return;
 
         ShotTracker.onSpawn(packet.getId(), packet.getData(), player);
+    }
+
+    // HEAD, so the crystal still exists when we look it up
+    @Inject(method = "handleRemoveEntities", at = @At("HEAD"))
+    private void onRemove(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+        var client = Minecraft.getInstance();
+        // this first runs on the network thread; wait for the main thread
+        if (!client.isSameThread() || client.level == null) return;
+
+        for (int id : packet.entityIds()) {
+            if (client.level.getEntity(id) instanceof EndCrystal crystal) {
+                CrystalTracker.onRemove(crystal);
+            }
+        }
     }
 
     @Inject(method = "handleDamageEvent", at = @At("TAIL"))
