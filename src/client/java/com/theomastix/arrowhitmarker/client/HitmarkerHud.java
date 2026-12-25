@@ -16,12 +16,12 @@ public class HitmarkerHud {
     public static void trigger(HitmarkerConfig.Style hitStyle, boolean allowSound) {
         style = hitStyle;
         hitTime = System.currentTimeMillis();
+        if (allowSound && style.sound) playSound(style);
+    }
 
-        if (allowSound && style.sound) {
-            Minecraft.getInstance().getSoundManager().play(
-                    SimpleSoundInstance.forUI(Holder.direct(sound(style.soundType)),
-                            style.pitch, style.volume));
-        }
+    public static void playSound(HitmarkerConfig.Style s) {
+        Minecraft.getInstance().getSoundManager().play(
+                SimpleSoundInstance.forUI(Holder.direct(sound(s.soundType)), s.pitch, s.volume));
     }
 
     private static SoundEvent sound(String name) {
@@ -48,17 +48,20 @@ public class HitmarkerHud {
 
         int alpha = (int) (255 * (1 - (double) age / style.durationMs));
         if (alpha < 8) return;
-        int color = (alpha << 24) | style.rgb();
 
         // same math the vanilla crosshair uses, so both share a center
         int x = (graphics.guiWidth() - 15) / 2 + 7;
         int y = (graphics.guiHeight() - 15) / 2 + 7;
-        int start = style.gap;
-        int end = style.gap + style.length;
+        drawShape(graphics, style, x, y, (alpha << 24) | style.rgb());
+    }
 
-        switch (String.valueOf(style.design)) {
+    public static void drawShape(GuiGraphicsExtractor graphics, HitmarkerConfig.Style s,
+                                 int x, int y, int color) {
+        int start = s.gap;
+        int end = s.gap + s.length;
+
+        switch (String.valueOf(s.design)) {
             case "plus" -> {
-                // starts 2 pixels further out to clear the crosshair
                 for (int i = start + 2; i < end + 2; i++) {
                     pixel(graphics, x - i, y, color);
                     pixel(graphics, x + i, y, color);
@@ -68,7 +71,7 @@ public class HitmarkerHud {
             }
             case "corners" -> {
                 int edge = end - 2;
-                int arm = Math.max(2, style.length - 2);
+                int arm = Math.max(2, s.length - 2);
                 for (int sx = -1; sx <= 1; sx += 2) {
                     for (int sy = -1; sy <= 1; sy += 2) {
                         pixel(graphics, x + sx * edge, y + sy * edge, color);

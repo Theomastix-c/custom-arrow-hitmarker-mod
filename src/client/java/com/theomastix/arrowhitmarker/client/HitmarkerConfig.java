@@ -26,6 +26,25 @@ public class HitmarkerConfig {
             this.color = color;
         }
 
+        // a copy of this style with the target's overrides applied
+        public Style with(Target target) {
+            Style s = new Style();
+            s.design = design;
+            s.soundType = isSet(target.soundType) ? target.soundType : soundType;
+            s.color = isSet(target.color) ? target.color : color;
+            s.gap = gap;
+            s.length = length;
+            s.durationMs = durationMs;
+            s.sound = sound;
+            s.volume = volume;
+            s.pitch = pitch;
+            return s;
+        }
+
+        private static boolean isSet(String value) {
+            return value != null && !value.isEmpty();
+        }
+
         public int rgb() {
             try {
                 return Integer.parseInt(color.replace("#", ""), 16) & 0xFFFFFF;
@@ -35,9 +54,17 @@ public class HitmarkerConfig {
         }
     }
 
+    public static class Target {
+        public boolean enabled = true;
+        public String color = "";
+        public String soundType = "";
+    }
+
     public Style bow = new Style();
     public Style crossbow = new Style("#FFD700");
     public Style trident = new Style("#00FFFF");
+    public Target mob = new Target();
+    public Target player = new Target();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static HitmarkerConfig instance = new HitmarkerConfig();
@@ -54,7 +81,6 @@ public class HitmarkerConfig {
                 if (loaded == null) return;
                 instance = loaded;
             }
-            // rewrite so newly added options show up in the file
             Files.writeString(path, GSON.toJson(instance));
         } catch (IOException | RuntimeException e) {
             System.err.println("[arrowhitmarker] Could not load config: " + e.getMessage());

@@ -1,0 +1,90 @@
+package com.theomastix.arrowhitmarker.client;
+
+import com.google.gson.GsonBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+public class HitmarkerCommands {
+    public static boolean openScreenRequested = false;
+
+    public static void register() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
+            var root = ClientCommands.literal("hitmarker").executes(ctx -> {
+                openScreenRequested = true; // opened on the next tick, after chat closes
+                return 1;
+            });
+
+            root.then(weapon("bow", () -> HitmarkerConfig.get().bow));
+            root.then(weapon("crossbow", () -> HitmarkerConfig.get().crossbow));
+            root.then(weapon("trident", () -> HitmarkerConfig.get().trident));
+
+            String[] onOff = {"on", "off"};
+            root.then(option("mobs", onOff,
+                    v -> HitmarkerConfig.get().mob.enabled = v.equals("on")));
+            root.then(option("players", onOff,
+                    v -> HitmarkerConfig.get().player.enabled = v.equals("on")));
+
+            dispatcher.register(root);
+        });
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> weapon(
+            String name, Supplier<HitmarkerConfig.Style> style) {
+        return ClientCommands.literal(name)
+                .then(option("design", new String[]{"x", "plus", "corners", "circle"},
+                        v -> style.get().design = v))
+                .then(option("color", new String[]{"white", "red", "gold", "aqua", "green", "pink"},
+                        v -> style.get().color = switch (v) {
+                            case "red" -> "#FF0000";
+                            case "gold" -> "#FFD700";
+                            case "aqua" -> "#00FFFF";
+                            case "green" -> "#00FF00";
+                            case "pink" -> "#FF55FF";
+                            default -> "#FFFFFF";
+                        }))
+                .then(option("size", new String[]{"small", "medium", "large"}, v -> {
+                    style.get().gap = v.equals("small") ? 3 : v.equals("large") ? 6 : 4;
+                    style.get().length = v.equals("small") ? 3 : v.equals("large") ? 8 : 5;
+                }))
+                .then(option("sound", new String[]{"arrow", "orb", "bell", "pling", "anvil", "off"}, v -> {
+                    style.get().sound = !v.equals("off");
+                    if (style.get().sound) {
+                        style.get().soundType = v;
+                        HitmarkerHud.playSound(style.get());
+                    }
+                }));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> option(
+            String name, String[] values, Consumer<String> apply) {
+        var node = ClientCommands.literal(name);
+        for (String value : values) {
+            node.then(ClientCommands.literal(value).executes(ctx -> {
+                apply.accept(value);
+                save();
+                ctx.getSource().sendFeedback(Component.literal("Hitmarker " + name + ": " + value));
+                return 1;
+            }));
+        }
+        return node;
+    }
+
+    private static void save() {
+        try {
+            var path = FabricLoader.getInstance().getConfigDir().resolve("arrowhitmarker.json");
+            var gson = new GsonBuilder().setPrettyPrinting().create();
+            Files.writeString(path, gson.toJson(HitmarkerConfig.get()));
+        } catch (IOException e) {
+            System.err.println("[arrowhitmarker] Could not save config: " + e.getMessage());
+        }
+    }
+}

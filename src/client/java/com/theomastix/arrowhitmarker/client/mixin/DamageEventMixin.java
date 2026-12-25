@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class DamageEventMixin {
+    // block the vanilla player-hit ding so our own player settings apply
+    @Inject(method = "handleGameEvent", at = @At("HEAD"), cancellable = true)
+    private void onGameEvent(ClientboundGameEventPacket packet, CallbackInfo ci) {
+        if (packet.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "handleAddEntity", at = @At("TAIL"))
     private void onSpawn(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
@@ -27,23 +36,24 @@ public class DamageEventMixin {
     @Inject(method = "handleDamageEvent", at = @At("TAIL"))
     private void onDamage(ClientboundDamageEventPacket packet, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
-        if (player == null) return;
+        var level = Minecraft.getInstance().level;
+        if (player == null || level == null) return;
 
         boolean mine = packet.sourceCauseId() == player.getId();
         boolean arrow = packet.sourceType().is(DamageTypes.ARROW);
         boolean trident = packet.sourceType().is(DamageTypes.TRIDENT);
 
         if (mine && (arrow || trident) && packet.entityId() != player.getId()) {
-            var level = Minecraft.getInstance().level;
-            boolean targetIsPlayer = level != null
-                    && level.getEntity(packet.entityId()) instanceof Player;
-
             var config = HitmarkerConfig.get();
+            var target = level.getEntity(packet.entityId()) instanceof Player
+                    ? config.player : config.mob;
+            if (!target.enabled) return;
+
             var style = trident ? config.trident
                     : ShotTracker.isCrossbow(packet.sourceDirectId()) ? config.crossbow
                     : config.bow;
 
-            HitmarkerHud.trigger(style, trident || !targetIsPlayer);
+            HitmarkerHud.trigger(style.with(target), true);
         }
     }
 }

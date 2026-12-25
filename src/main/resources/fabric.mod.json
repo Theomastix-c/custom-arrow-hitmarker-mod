@@ -20,6 +20,9 @@
 		],
 		"client": [
 			"com.theomastix.arrowhitmarker.client.ArrowhitmarkerClient"
+		],
+		"modmenu": [
+			"com.theomastix.arrowhitmarker.client.ModMenuIntegration"
 		]
 	},
 	"mixins": [
