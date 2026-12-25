@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 
 public class HitmarkerConfigScreen extends Screen {
-    private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident", "Kill marker"};
+    private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident"};
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
     private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
@@ -20,6 +20,7 @@ public class HitmarkerConfigScreen extends Screen {
 
     private final Screen parent;
     private int weapon = 0;
+    private boolean killTab = false;
 
     public HitmarkerConfigScreen(Screen parent) {
         super(Component.literal("Arrow Hitmarker Settings"));
@@ -28,7 +29,7 @@ public class HitmarkerConfigScreen extends Screen {
 
     private HitmarkerConfig.Style style() {
         var config = HitmarkerConfig.get();
-        if (weapon == 3) return config.kill;
+        if (killTab) return config.kill;
         return weapon == 0 ? config.bow : weapon == 1 ? config.crossbow : config.trident;
     }
 
@@ -38,25 +39,29 @@ public class HitmarkerConfigScreen extends Screen {
         var config = HitmarkerConfig.get();
         int left = width / 2 - 100;
 
-        button("Weapon: " + WEAPONS[weapon], left, 64, 200,
-                () -> weapon = (weapon + 1) % WEAPONS.length);
+        if (killTab) {
+            button("Kill marker: " + onOff(config.killEnabled), left, 62, 200,
+                    () -> config.killEnabled = !config.killEnabled);
+        } else {
+            button("Weapon: " + WEAPONS[weapon], left, 62, 200,
+                    () -> weapon = (weapon + 1) % WEAPONS.length);
+        }
 
-        button("Design: " + style.design, left, 86, 200,
+        button("Design: " + style.design, left, 84, 200,
                 () -> style.design = next(HitmarkerHud.DESIGNS, style.design));
 
         int size = sizeIndex(style);
-        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 108, 200, () -> {
+        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 106, 200, () -> {
             int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
             style.gap = values[0];
             style.length = values[1];
         });
 
         int color = Arrays.asList(COLORS).indexOf(style.color);
-        button("Color: " + (color < 0 ? style.color : COLOR_NAMES[color]), left, 130, 200,
+        button("Color: " + (color < 0 ? style.color : COLOR_NAMES[color]), left, 128, 200,
                 () -> style.color = next(COLORS, style.color));
 
-        button("Sound: " + (style.sound ? style.soundType : "off"), left, 152, 200, () -> {
-            // cycles through every sound, then off
+        button("Sound: " + (style.sound ? style.soundType : "off"), left, 150, 200, () -> {
             String[] sounds = HitmarkerHud.SOUNDS;
             if (!style.sound) {
                 style.sound = true;
@@ -70,21 +75,21 @@ public class HitmarkerConfigScreen extends Screen {
         });
 
         int percent = Math.round(style.volume * 100);
-        button("-", left, 174, 40, () -> setVolume(style, percent - 10));
-        button("Volume: " + percent + "%", left + 44, 174, 112, () -> HitmarkerHud.playSound(style));
-        button("+", left + 160, 174, 40, () -> setVolume(style, percent + 10));
+        button("-", left, 172, 40, () -> setVolume(style, percent - 10));
+        button("Volume: " + percent + "%", left + 44, 172, 112, () -> HitmarkerHud.playSound(style));
+        button("+", left + 160, 172, 40, () -> setVolume(style, percent + 10));
 
-        if (weapon == 3) {
-            button("Kill marker: " + onOff(config.killEnabled), left, 196, 200,
-                    () -> config.killEnabled = !config.killEnabled);
-        } else {
-            button("Mobs: " + onOff(config.mob.enabled), left, 196, 98,
+        if (!killTab) {
+            button("Mobs: " + onOff(config.mob.enabled), left, 194, 98,
                     () -> config.mob.enabled = !config.mob.enabled);
-            button("Players: " + onOff(config.player.enabled), left + 102, 196, 98,
+            button("Players: " + onOff(config.player.enabled), left + 102, 194, 98,
                     () -> config.player.enabled = !config.player.enabled);
         }
 
-        button("Done", left, 222, 200, null);
+        // switches between the weapon page and the kill marker page
+        button(killTab ? "Back to Weapons" : "Kill Marker...", left, 218, 98,
+                () -> killTab = !killTab);
+        button("Done", left + 102, 218, 98, null);
     }
 
     private void setVolume(HitmarkerConfig.Style style, int percent) {
@@ -106,11 +111,10 @@ public class HitmarkerConfigScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
         // preview with a fake crosshair
         int x = width / 2;
-        int y = 42;
+        int y = 43;
         graphics.fill(x - 4, y, x + 5, y + 1, 0xFFAAAAAA);
         graphics.fill(x, y - 4, x + 1, y + 5, 0xFFAAAAAA);
         HitmarkerHud.drawShape(graphics, style(), x, y, 0xFF000000 | style().rgb());

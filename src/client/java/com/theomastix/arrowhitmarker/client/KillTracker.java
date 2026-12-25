@@ -7,11 +7,19 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class KillTracker {
-    // target id -> ticks left to watch it
-    private static final Map<Integer, Integer> WATCHED = new HashMap<>();
+    private static class Watch {
+        final HitmarkerConfig.Style hitStyle;
+        int ticks = 0;
 
-    public static void watch(int entityId) {
-        WATCHED.put(entityId, 10);
+        Watch(HitmarkerConfig.Style hitStyle) {
+            this.hitStyle = hitStyle;
+        }
+    }
+
+    private static final Map<Integer, Watch> WATCHED = new HashMap<>();
+
+    public static void watch(int entityId, HitmarkerConfig.Style hitStyle) {
+        WATCHED.put(entityId, new Watch(hitStyle));
     }
 
     public static void register() {
@@ -25,15 +33,19 @@ public class KillTracker {
             var iterator = WATCHED.entrySet().iterator();
             while (iterator.hasNext()) {
                 var entry = iterator.next();
+                Watch watch = entry.getValue();
+                watch.ticks++;
+
                 if (level.getEntity(entry.getKey()) instanceof LivingEntity target
                         && target.isDeadOrDying()) {
                     HitmarkerHud.trigger(HitmarkerConfig.get().kill, true);
                     iterator.remove();
-                } else if (entry.getValue() <= 1) {
-                    iterator.remove();
-                } else {
-                    entry.setValue(entry.getValue() - 1);
+                    continue;
                 }
+
+                // still alive after 2 ticks: show the normal hit
+                if (watch.ticks == 2) HitmarkerHud.trigger(watch.hitStyle, true);
+                if (watch.ticks >= 10) iterator.remove();
             }
         });
     }

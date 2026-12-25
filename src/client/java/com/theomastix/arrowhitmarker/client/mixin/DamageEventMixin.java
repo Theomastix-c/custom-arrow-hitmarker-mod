@@ -53,9 +53,10 @@ public class DamageEventMixin {
                     : ShotTracker.isCrossbow(packet.sourceDirectId()) ? config.crossbow
                     : config.bow;
 
-            HitmarkerHud.trigger(style.with(target), true);
             if (config.killEnabled) {
-                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId());
+                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId(), style.with(target));
+            } else {
+                HitmarkerHud.trigger(style.with(target), true);
             }
         }
     }
