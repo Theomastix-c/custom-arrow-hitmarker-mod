@@ -1,9 +1,30 @@
-# arrowhitmarker
+# Arrow Hitmarker
 
-## Setup
+A client-side Fabric mod that shows a hitmarker and plays a sound when your shots land.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+**Minecraft 26.4.1 · Java 25 · requires Fabric API · Mod Menu optional**
 
-## License
+## Features
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+- Hitmarkers for bow, crossbow and trident, each with its own style
+- Designs: x, plus, corners, circle, burst, focus, none
+- Choice of sound, volume and pitch
+- Optional kill marker (off by default)
+- Toggles for mobs, players and end crystals (end crystals off by default)
+
+## Settings
+
+Open them with `/hitmarker`, through Mod Menu, or with a key you set in Options > Controls.
+Settings are saved in `config/arrowhitmarker.json`.
+
+## Building
+
+```
+gradlew build
+```
+
+The jar appears in `build/libs`.
+
+## Planned
+
+Target block, TNT, bell, snowball, ice ball, and custom hitmarkers and sounds.
