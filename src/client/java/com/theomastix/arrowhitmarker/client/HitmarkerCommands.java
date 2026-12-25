@@ -1,6 +1,7 @@
 package com.theomastix.arrowhitmarker.client;
 
 import com.google.gson.GsonBuilder;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -10,8 +11,10 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public class HitmarkerCommands {
     public static boolean openScreenRequested = false;
@@ -39,9 +42,11 @@ public class HitmarkerCommands {
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> weapon(
             String name, Supplier<HitmarkerConfig.Style> style) {
+        String[] sounds = Stream.concat(Arrays.stream(HitmarkerHud.SOUNDS), Stream.of("off"))
+                .toArray(String[]::new);
+
         return ClientCommands.literal(name)
-                .then(option("design", new String[]{"x", "plus", "corners", "circle"},
-                        v -> style.get().design = v))
+                .then(option("design", HitmarkerHud.DESIGNS, v -> style.get().design = v))
                 .then(option("color", new String[]{"white", "red", "gold", "aqua", "green", "pink"},
                         v -> style.get().color = switch (v) {
                             case "red" -> "#FF0000";
@@ -55,13 +60,24 @@ public class HitmarkerCommands {
                     style.get().gap = v.equals("small") ? 3 : v.equals("large") ? 6 : 4;
                     style.get().length = v.equals("small") ? 3 : v.equals("large") ? 8 : 5;
                 }))
-                .then(option("sound", new String[]{"arrow", "orb", "bell", "pling", "anvil", "off"}, v -> {
+                .then(option("sound", sounds, v -> {
                     style.get().sound = !v.equals("off");
                     if (style.get().sound) {
                         style.get().soundType = v;
                         HitmarkerHud.playSound(style.get());
                     }
-                }));
+                }))
+                .then(ClientCommands.literal("volume")
+                        .then(ClientCommands.argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(ctx -> {
+                                    int percent = IntegerArgumentType.getInteger(ctx, "percent");
+                                    style.get().volume = percent / 100F;
+                                    save();
+                                    HitmarkerHud.playSound(style.get());
+                                    ctx.getSource().sendFeedback(
+                                            Component.literal("Hitmarker volume: " + percent + "%"));
+                                    return 1;
+                                })));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> option(

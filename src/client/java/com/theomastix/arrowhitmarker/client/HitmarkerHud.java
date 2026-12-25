@@ -10,6 +10,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
 public class HitmarkerHud {
+    public static final String[] DESIGNS =
+            {"x", "plus", "corners", "circle", "burst", "focus", "none"};
+    public static final String[] SOUNDS =
+            {"arrow", "bell", "pling", "chime", "xylophone", "cowbell", "levelup", "anvil"};
+
     private static HitmarkerConfig.Style style;
     private static long hitTime = 0;
 
@@ -26,9 +31,12 @@ public class HitmarkerHud {
 
     private static SoundEvent sound(String name) {
         return switch (String.valueOf(name)) {
-            case "orb" -> SoundEvents.EXPERIENCE_ORB_PICKUP;
             case "bell" -> SoundEvents.NOTE_BLOCK_BELL.value();
             case "pling" -> SoundEvents.NOTE_BLOCK_PLING.value();
+            case "chime" -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case "xylophone" -> SoundEvents.NOTE_BLOCK_XYLOPHONE.value();
+            case "cowbell" -> SoundEvents.NOTE_BLOCK_COW_BELL.value();
+            case "levelup" -> SoundEvents.PLAYER_LEVELUP;
             case "anvil" -> SoundEvents.ANVIL_LAND;
             default -> SoundEvents.ARROW_HIT_PLAYER;
         };
@@ -61,25 +69,20 @@ public class HitmarkerHud {
         int end = s.gap + s.length;
 
         switch (String.valueOf(s.design)) {
+            case "none" -> {
+            }
             case "plus" -> {
                 for (int i = start + 2; i < end + 2; i++) {
-                    pixel(graphics, x - i, y, color);
-                    pixel(graphics, x + i, y, color);
-                    pixel(graphics, x, y - i, color);
-                    pixel(graphics, x, y + i, color);
+                    mirrored(graphics, x, y, i, 0, color);
+                    mirrored(graphics, x, y, 0, i, color);
                 }
             }
             case "corners" -> {
                 int edge = end - 2;
                 int arm = Math.max(2, s.length - 2);
-                for (int sx = -1; sx <= 1; sx += 2) {
-                    for (int sy = -1; sy <= 1; sy += 2) {
-                        pixel(graphics, x + sx * edge, y + sy * edge, color);
-                        for (int i = 1; i < arm; i++) {
-                            pixel(graphics, x + sx * (edge - i), y + sy * edge, color);
-                            pixel(graphics, x + sx * edge, y + sy * (edge - i), color);
-                        }
-                    }
+                for (int i = 0; i < arm; i++) {
+                    mirrored(graphics, x, y, edge - i, edge, color);
+                    mirrored(graphics, x, y, edge, edge - i, color);
                 }
             }
             case "circle" -> {
@@ -92,15 +95,34 @@ public class HitmarkerHud {
                     }
                 }
             }
-            default -> {
-                for (int i = start; i < end; i++) {
-                    pixel(graphics, x - i, y - i, color);
-                    pixel(graphics, x + i, y - i, color);
-                    pixel(graphics, x - i, y + i, color);
-                    pixel(graphics, x + i, y + i, color);
+            case "burst" -> {
+                // long diagonals with short straight lines between them
+                for (int i = start; i < end; i++) mirrored(graphics, x, y, i, i, color);
+                for (int i = start + 2; i < end; i++) {
+                    mirrored(graphics, x, y, i, 0, color);
+                    mirrored(graphics, x, y, 0, i, color);
                 }
             }
+            case "focus" -> {
+                // four arrowheads pointing toward the crosshair
+                for (int i = 0; i < s.length - 1; i++) {
+                    mirrored(graphics, x, y, start + i, start, color);
+                    mirrored(graphics, x, y, start, start + i, color);
+                }
+            }
+            default -> {
+                for (int i = start; i < end; i++) mirrored(graphics, x, y, i, i, color);
+            }
         }
+    }
+
+    // draws the pixel in all four directions, without drawing any spot twice
+    private static void mirrored(GuiGraphicsExtractor graphics, int x, int y,
+                                 int dx, int dy, int color) {
+        pixel(graphics, x + dx, y + dy, color);
+        if (dx != 0) pixel(graphics, x - dx, y + dy, color);
+        if (dy != 0) pixel(graphics, x + dx, y - dy, color);
+        if (dx != 0 && dy != 0) pixel(graphics, x - dx, y - dy, color);
     }
 
     private static void pixel(GuiGraphicsExtractor graphics, int x, int y, int color) {

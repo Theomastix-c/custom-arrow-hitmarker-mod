@@ -13,8 +13,6 @@ import java.util.Arrays;
 
 public class HitmarkerConfigScreen extends Screen {
     private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident"};
-    private static final String[] DESIGNS = {"x", "plus", "corners", "circle"};
-    private static final String[] SOUNDS = {"arrow", "orb", "bell", "pling", "anvil"};
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
     private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
@@ -39,42 +37,53 @@ public class HitmarkerConfigScreen extends Screen {
         var config = HitmarkerConfig.get();
         int left = width / 2 - 100;
 
-        button("Weapon: " + WEAPONS[weapon], left, 75, 200,
+        button("Weapon: " + WEAPONS[weapon], left, 64, 200,
                 () -> weapon = (weapon + 1) % WEAPONS.length);
 
-        button("Design: " + style.design, left, 99, 200,
-                () -> style.design = next(DESIGNS, style.design));
+        button("Design: " + style.design, left, 86, 200,
+                () -> style.design = next(HitmarkerHud.DESIGNS, style.design));
 
         int size = sizeIndex(style);
-        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 123, 200, () -> {
+        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 108, 200, () -> {
             int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
             style.gap = values[0];
             style.length = values[1];
         });
 
         int color = Arrays.asList(COLORS).indexOf(style.color);
-        button("Color: " + (color < 0 ? style.color : COLOR_NAMES[color]), left, 147, 200,
+        button("Color: " + (color < 0 ? style.color : COLOR_NAMES[color]), left, 130, 200,
                 () -> style.color = next(COLORS, style.color));
 
-        button("Sound: " + (style.sound ? style.soundType : "off"), left, 171, 200, () -> {
+        button("Sound: " + (style.sound ? style.soundType : "off"), left, 152, 200, () -> {
             // cycles through every sound, then off
+            String[] sounds = HitmarkerHud.SOUNDS;
             if (!style.sound) {
                 style.sound = true;
-                style.soundType = SOUNDS[0];
-            } else if (style.soundType.equals(SOUNDS[SOUNDS.length - 1])) {
+                style.soundType = sounds[0];
+            } else if (style.soundType.equals(sounds[sounds.length - 1])) {
                 style.sound = false;
             } else {
-                style.soundType = next(SOUNDS, style.soundType);
+                style.soundType = next(sounds, style.soundType);
             }
             if (style.sound) HitmarkerHud.playSound(style);
         });
 
-        button("Mobs: " + onOff(config.mob.enabled), left, 195, 98,
+        int percent = Math.round(style.volume * 100);
+        button("-", left, 174, 40, () -> setVolume(style, percent - 10));
+        button("Volume: " + percent + "%", left + 44, 174, 112, () -> HitmarkerHud.playSound(style));
+        button("+", left + 160, 174, 40, () -> setVolume(style, percent + 10));
+
+        button("Mobs: " + onOff(config.mob.enabled), left, 196, 98,
                 () -> config.mob.enabled = !config.mob.enabled);
-        button("Players: " + onOff(config.player.enabled), left + 102, 195, 98,
+        button("Players: " + onOff(config.player.enabled), left + 102, 196, 98,
                 () -> config.player.enabled = !config.player.enabled);
 
         button("Done", left, 222, 200, null);
+    }
+
+    private void setVolume(HitmarkerConfig.Style style, int percent) {
+        style.volume = Math.max(0, Math.min(100, percent)) / 100F;
+        HitmarkerHud.playSound(style);
     }
 
     private void button(String label, int x, int y, int w, Runnable action) {
@@ -95,7 +104,7 @@ public class HitmarkerConfigScreen extends Screen {
 
         // preview with a fake crosshair
         int x = width / 2;
-        int y = 46;
+        int y = 42;
         graphics.fill(x - 4, y, x + 5, y + 1, 0xFFAAAAAA);
         graphics.fill(x, y - 4, x + 1, y + 5, 0xFFAAAAAA);
         HitmarkerHud.drawShape(graphics, style(), x, y, 0xFF000000 | style().rgb());
