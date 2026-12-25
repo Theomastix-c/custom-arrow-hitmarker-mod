@@ -54,6 +54,9 @@ public class DamageEventMixin {
                     : config.bow;
 
             HitmarkerHud.trigger(style.with(target), true);
+            if (config.killEnabled) {
+                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId());
+            }
         }
     }
 }

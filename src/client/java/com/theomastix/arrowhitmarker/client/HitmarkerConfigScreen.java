@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 
 public class HitmarkerConfigScreen extends Screen {
-    private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident"};
+    private static final String[] WEAPONS = {"Bow", "Crossbow", "Trident", "Kill marker"};
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
     private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
@@ -28,6 +28,7 @@ public class HitmarkerConfigScreen extends Screen {
 
     private HitmarkerConfig.Style style() {
         var config = HitmarkerConfig.get();
+        if (weapon == 3) return config.kill;
         return weapon == 0 ? config.bow : weapon == 1 ? config.crossbow : config.trident;
     }
 
@@ -73,10 +74,15 @@ public class HitmarkerConfigScreen extends Screen {
         button("Volume: " + percent + "%", left + 44, 174, 112, () -> HitmarkerHud.playSound(style));
         button("+", left + 160, 174, 40, () -> setVolume(style, percent + 10));
 
-        button("Mobs: " + onOff(config.mob.enabled), left, 196, 98,
-                () -> config.mob.enabled = !config.mob.enabled);
-        button("Players: " + onOff(config.player.enabled), left + 102, 196, 98,
-                () -> config.player.enabled = !config.player.enabled);
+        if (weapon == 3) {
+            button("Kill marker: " + onOff(config.killEnabled), left, 196, 200,
+                    () -> config.killEnabled = !config.killEnabled);
+        } else {
+            button("Mobs: " + onOff(config.mob.enabled), left, 196, 98,
+                    () -> config.mob.enabled = !config.mob.enabled);
+            button("Players: " + onOff(config.player.enabled), left + 102, 196, 98,
+                    () -> config.player.enabled = !config.player.enabled);
+        }
 
         button("Done", left, 222, 200, null);
     }

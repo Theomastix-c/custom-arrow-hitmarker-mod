@@ -36,6 +36,17 @@ public class HitmarkerCommands {
             root.then(option("players", onOff,
                     v -> HitmarkerConfig.get().player.enabled = v.equals("on")));
 
+            var kill = weapon("kill", () -> HitmarkerConfig.get().kill);
+            for (String value : onOff) {
+                kill.then(ClientCommands.literal(value).executes(ctx -> {
+                    HitmarkerConfig.get().killEnabled = value.equals("on");
+                    save();
+                    ctx.getSource().sendFeedback(Component.literal("Kill marker: " + value));
+                    return 1;
+                }));
+            }
+            root.then(kill);
+
             dispatcher.register(root);
         });
     }

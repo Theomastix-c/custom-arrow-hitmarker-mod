@@ -65,6 +65,16 @@ public class HitmarkerConfig {
     public Style trident = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
+    public boolean killEnabled = false;
+    public Style kill = killStyle();
+
+    private static Style killStyle() {
+        Style s = new Style("#FF0000");
+        s.gap = 6;
+        s.length = 8;
+        s.pitch = 0.7F;
+        return s;
+    }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static HitmarkerConfig instance = new HitmarkerConfig();
