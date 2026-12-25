@@ -50,18 +50,19 @@ public class HitmarkerConfigScreen extends Screen {
         button("Design: " + style.design, left, 84, 200,
                 () -> style.design = next(HitmarkerHud.DESIGNS, style.design));
 
+        // size and color share a row so everything fits on small screens
         int size = sizeIndex(style);
-        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 106, 200, () -> {
+        button("Size: " + (size < 0 ? "Custom" : SIZES[size]), left, 106, 98, () -> {
             int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
             style.gap = values[0];
             style.length = values[1];
         });
 
         int color = Arrays.asList(COLORS).indexOf(style.color);
-        button("Color: " + (color < 0 ? style.color : COLOR_NAMES[color]), left, 128, 200,
+        button("Color: " + (color < 0 ? "Custom" : COLOR_NAMES[color]), left + 102, 106, 98,
                 () -> style.color = next(COLORS, style.color));
 
-        button("Sound: " + (style.sound ? style.soundType : "off"), left, 150, 200, () -> {
+        button("Sound: " + (style.sound ? style.soundType : "off"), left, 128, 200, () -> {
             String[] sounds = HitmarkerHud.SOUNDS;
             if (!style.sound) {
                 style.sound = true;
@@ -74,10 +75,24 @@ public class HitmarkerConfigScreen extends Screen {
             if (style.sound) HitmarkerHud.playSound(style);
         });
 
+        var defaults = new HitmarkerConfig();
+        var defaultStyle = killTab ? defaults.kill : defaults.bow;
+
         int percent = Math.round(style.volume * 100);
-        button("-", left, 172, 40, () -> setVolume(style, percent - 10));
-        button("Volume: " + percent + "%", left + 44, 172, 112, () -> HitmarkerHud.playSound(style));
-        button("+", left + 160, 172, 40, () -> setVolume(style, percent + 10));
+        button("-", left, 150, 30, () -> setVolume(style, percent - 10));
+        button("Volume: " + percent + "%", left + 32, 150, 100, () -> HitmarkerHud.playSound(style));
+        button("+", left + 134, 150, 30, () -> setVolume(style, percent + 10));
+        button("Reset", left + 166, 150, 34,
+                () -> setVolume(style, Math.round(defaultStyle.volume * 100)));
+
+        // pitch is handled in tenths to avoid rounding drift
+        int tenths = Math.round(style.pitch * 10);
+        button("-", left, 172, 30, () -> setPitch(style, tenths - 1));
+        button("Pitch: " + tenths / 10 + "." + tenths % 10, left + 32, 172, 100,
+                () -> HitmarkerHud.playSound(style));
+        button("+", left + 134, 172, 30, () -> setPitch(style, tenths + 1));
+        button("Reset", left + 166, 172, 34,
+                () -> setPitch(style, Math.round(defaultStyle.pitch * 10)));
 
         if (!killTab) {
             button("Mobs: " + onOff(config.mob.enabled), left, 194, 98,
@@ -87,13 +102,18 @@ public class HitmarkerConfigScreen extends Screen {
         }
 
         // switches between the weapon page and the kill marker page
-        button(killTab ? "Back to Weapons" : "Kill Marker...", left, 218, 98,
+        button(killTab ? "Back to Weapons" : "Kill Marker...", left, 216, 98,
                 () -> killTab = !killTab);
-        button("Done", left + 102, 218, 98, null);
+        button("Done", left + 102, 216, 98, null);
     }
 
     private void setVolume(HitmarkerConfig.Style style, int percent) {
         style.volume = Math.max(0, Math.min(100, percent)) / 100F;
+        HitmarkerHud.playSound(style);
+    }
+
+    private void setPitch(HitmarkerConfig.Style style, int tenths) {
+        style.pitch = Math.max(5, Math.min(20, tenths)) / 10F;
         HitmarkerHud.playSound(style);
     }
 

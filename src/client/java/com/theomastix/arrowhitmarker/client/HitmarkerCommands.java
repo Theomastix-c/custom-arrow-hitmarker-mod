@@ -1,6 +1,7 @@
 package com.theomastix.arrowhitmarker.client;
 
 import com.google.gson.GsonBuilder;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -88,7 +89,37 @@ public class HitmarkerCommands {
                                     ctx.getSource().sendFeedback(
                                             Component.literal("Hitmarker volume: " + percent + "%"));
                                     return 1;
-                                })));
+                                }))
+                        .then(ClientCommands.literal("reset").executes(ctx -> {
+                            style.get().volume = defaults(name).volume;
+                            save();
+                            HitmarkerHud.playSound(style.get());
+                            ctx.getSource().sendFeedback(Component.literal("Hitmarker volume reset"));
+                            return 1;
+                        })))
+                .then(ClientCommands.literal("pitch")
+                        .then(ClientCommands.argument("value", FloatArgumentType.floatArg(0.5F, 2.0F))
+                                .executes(ctx -> {
+                                    float pitch = FloatArgumentType.getFloat(ctx, "value");
+                                    style.get().pitch = pitch;
+                                    save();
+                                    HitmarkerHud.playSound(style.get());
+                                    ctx.getSource().sendFeedback(
+                                            Component.literal("Hitmarker pitch: " + pitch));
+                                    return 1;
+                                }))
+                        .then(ClientCommands.literal("reset").executes(ctx -> {
+                            style.get().pitch = defaults(name).pitch;
+                            save();
+                            HitmarkerHud.playSound(style.get());
+                            ctx.getSource().sendFeedback(Component.literal("Hitmarker pitch reset"));
+                            return 1;
+                        })));
+    }
+
+    private static HitmarkerConfig.Style defaults(String name) {
+        var config = new HitmarkerConfig();
+        return name.equals("kill") ? config.kill : config.bow;
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> option(
