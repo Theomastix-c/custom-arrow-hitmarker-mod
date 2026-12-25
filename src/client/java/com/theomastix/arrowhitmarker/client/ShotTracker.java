@@ -27,6 +27,10 @@ public class ShotTracker {
         return SHOTS.keySet();
     }
 
+    public static boolean isMine(int projectileId) {
+        return SHOTS.containsKey(projectileId);
+    }
+
     public static boolean isCrossbow(int projectileId) {
         return SHOTS.getOrDefault(projectileId, false);
     }

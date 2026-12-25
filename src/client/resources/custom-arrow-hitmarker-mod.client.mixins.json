@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ExampleClientMixin",
-		"DamageEventMixin"
+		"DamageEventMixin",
+		"TargetBlockMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

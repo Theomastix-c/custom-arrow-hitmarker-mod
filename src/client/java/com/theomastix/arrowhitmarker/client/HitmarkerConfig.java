@@ -66,12 +66,21 @@ public class HitmarkerConfig {
     public Target mob = new Target();
     public Target player = new Target();
     public Target crystal = crystalTarget();
+    public Target targetBlock = new Target();
+    public Target bullseye = bullseyeTarget();
     public boolean killEnabled = false;
     public Style kill = killStyle();
 
     private static Target crystalTarget() {
         Target t = new Target();
         t.enabled = false;
+        return t;
+    }
+
+    private static Target bullseyeTarget() {
+        Target t = new Target();
+        t.color = "#00FF00";
+        t.soundType = "levelup";
         return t;
     }
 

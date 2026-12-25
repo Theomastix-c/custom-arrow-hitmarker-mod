@@ -1,7 +1,10 @@
 package com.theomastix.arrowhitmarker.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
@@ -12,7 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Crystals send no damage event, so a hit is: a crystal disappears where our projectile should be.
+// Crystals and target blocks send no damage event, so a hit is: a crystal disappears or a
+// target block powers up where our projectile should be.
 // Far away the game stops showing the projectile, so we calculate the rest of its flight.
 public class CrystalTracker {
     // the last time we saw one of our projectiles in flight
@@ -36,21 +40,65 @@ public class CrystalTracker {
             tick++;
             SHOTS.values().removeIf(shot -> tick - shot.tick() > MEMORY_TICKS);
 
-            var config = HitmarkerConfig.get();
-            for (int id : ShotTracker.ids()) {
-                if (!(level.getEntity(id) instanceof AbstractArrow arrow)) continue;
-
-                Vec3 velocity = arrow.getDeltaMovement();
-                // stuck or barely moving: keep the last flying position, since
-                // a trident bounces off a crystal before the crystal is removed
-                if (velocity.lengthSqr() < 0.25) continue;
-
-                var style = arrow instanceof ThrownTrident ? config.trident
-                        : ShotTracker.isCrossbow(id) ? config.crossbow
-                        : config.bow;
-                SHOTS.put(id, new Shot(arrow.position(), velocity, style, tick));
-            }
+            for (int id : ShotTracker.ids()) record(id);
         });
+    }
+
+    // also called when a projectile spawns, so point-blank shots are not missed
+    public static void record(int id) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(id) instanceof AbstractArrow arrow)) return;
+        if (!ShotTracker.isMine(id)) return;
+
+        // stuck or barely moving: keep the last flying position, since
+        // a trident bounces off a crystal before the crystal is removed
+        Vec3 velocity = arrow.getDeltaMovement();
+        if (velocity.lengthSqr() < 0.25) return;
+
+        var config = HitmarkerConfig.get();
+        var style = arrow instanceof ThrownTrident ? config.trident
+                : ShotTracker.isCrossbow(id) ? config.crossbow
+                : config.bow;
+        SHOTS.put(id, new Shot(arrow.position(), velocity, style, tick));
+    }
+
+    public static void onTargetBlock(BlockPos pos, int power) {
+        var config = HitmarkerConfig.get();
+        var level = Minecraft.getInstance().level;
+        var player = Minecraft.getInstance().player;
+        if (level == null || player == null || level != lastLevel) return;
+
+        var target = power == 15 && config.bullseye.enabled ? config.bullseye : config.targetBlock;
+        if (!target.enabled) return;
+
+        var iterator = SHOTS.values().iterator();
+        while (iterator.hasNext()) {
+            Shot shot = iterator.next();
+            if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
+                iterator.remove(); // one marker per shot
+                HitmarkerHud.trigger(shot.style().with(target), true);
+                return;
+            }
+        }
+    }
+
+    // follows the shot until it runs into a block, and checks it is this one
+    private static boolean hitsBlock(ClientLevel level, Shot shot, Vec3 center, Entity viewer) {
+        int elapsed = tick - shot.tick();
+        Vec3 position = shot.position();
+        Vec3 velocity = shot.velocity();
+
+        for (int step = 0; step <= elapsed + SLACK_TICKS; step++) {
+            Vec3 next = position.add(velocity);
+            var block = level.clip(new ClipContext(position, next,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
+            if (block.getType() != HitResult.Type.MISS) {
+                return step >= elapsed - SLACK_TICKS && block.getLocation().distanceTo(center) <= 1.2;
+            }
+            position = next;
+            velocity = velocity.scale(0.99).add(0, -0.05, 0);
+        }
+        return false;
     }
 
     // called just before the client removes an entity

@@ -34,6 +34,7 @@ public class DamageEventMixin {
         if (player == null) return;
 
         ShotTracker.onSpawn(packet.getId(), packet.getData(), player);
+        CrystalTracker.record(packet.getId());
     }
 
     // HEAD, so the crystal still exists when we look it up

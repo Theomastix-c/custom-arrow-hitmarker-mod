@@ -167,9 +167,15 @@ public class HitmarkerConfigScreen extends Screen {
         toggle("End Crystals", "Show hitmarkers when you hit end crystals.", config.crystal.enabled,
                 () -> config.crystal.enabled = !config.crystal.enabled,
                 () -> config.crystal.enabled = false);
+        toggle("Target Block", "Show hitmarkers when you hit target blocks.", config.targetBlock.enabled,
+                () -> config.targetBlock.enabled = !config.targetBlock.enabled,
+                () -> config.targetBlock.enabled = false);
+        toggle("Bullseye", "A green marker and level-up sound for a full 15 signal.", config.bullseye.enabled,
+                () -> config.bullseye.enabled = !config.bullseye.enabled,
+                () -> config.bullseye.enabled = false);
 
         // set apart from the other rows; Cancel still undoes it
-        button("\u00A7cReset All Settings", width / 2 - 75, rowY + 22, 150, HitmarkerConfig::reset);
+        button("\u00A7cReset All Settings", width / 2 - 75, rowY, 150, HitmarkerConfig::reset);
     }
 
     private void toggle(String name, String help, boolean on, Runnable flip, Runnable reset) {
