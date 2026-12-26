@@ -65,13 +65,15 @@ public class HitmarkerConfig {
     public Style trident = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
-    public Target crystal = crystalTarget();
+    public Target crystal = offTarget();
     public Target targetBlock = new Target();
     public Target bullseye = bullseyeTarget();
+    public Target tnt = offTarget();
+    public Target bell = offTarget();
     public boolean killEnabled = false;
     public Style kill = killStyle();
 
-    private static Target crystalTarget() {
+    private static Target offTarget() {
         Target t = new Target();
         t.enabled = false;
         return t;

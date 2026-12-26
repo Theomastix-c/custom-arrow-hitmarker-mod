@@ -69,7 +69,7 @@ public class HitmarkerConfigScreen extends Screen {
             button.active = i != tab; // the open tab is greyed out
         }
 
-        rowY = 60;
+        rowY = tab == GENERAL ? 30 : 60; // General has no preview above it
         if (tab == GENERAL) {
             generalRows();
         } else {
@@ -169,10 +169,16 @@ public class HitmarkerConfigScreen extends Screen {
                 () -> config.crystal.enabled = false);
         toggle("Target Block", "Show hitmarkers when you hit target blocks.", config.targetBlock.enabled,
                 () -> config.targetBlock.enabled = !config.targetBlock.enabled,
-                () -> config.targetBlock.enabled = false);
+                () -> config.targetBlock.enabled = true);
         toggle("Bullseye", "A green marker and level-up sound for a full 15 signal.", config.bullseye.enabled,
                 () -> config.bullseye.enabled = !config.bullseye.enabled,
-                () -> config.bullseye.enabled = false);
+                () -> config.bullseye.enabled = true);
+        toggle("TNT", "Show hitmarkers when your flaming arrow lights TNT.", config.tnt.enabled,
+                () -> config.tnt.enabled = !config.tnt.enabled,
+                () -> config.tnt.enabled = false);
+        toggle("Bell", "Show hitmarkers when your shot rings a bell.", config.bell.enabled,
+                () -> config.bell.enabled = !config.bell.enabled,
+                () -> config.bell.enabled = false);
 
         // set apart from the other rows; Cancel still undoes it
         button("\u00A7cReset All Settings", width / 2 - 75, rowY, 150, HitmarkerConfig::reset);

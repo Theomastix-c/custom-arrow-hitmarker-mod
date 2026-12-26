@@ -20,7 +20,8 @@ import java.util.Map;
 // Far away the game stops showing the projectile, so we calculate the rest of its flight.
 public class CrystalTracker {
     // the last time we saw one of our projectiles in flight
-    private record Shot(Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick) {}
+    private record Shot(int id, Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick,
+                        boolean burning) {}
 
     private static final Map<Integer, Shot> SHOTS = new LinkedHashMap<>();
     private static final int MEMORY_TICKS = 200; // 10 seconds
@@ -59,21 +60,36 @@ public class CrystalTracker {
         var style = arrow instanceof ThrownTrident ? config.trident
                 : ShotTracker.isCrossbow(id) ? config.crossbow
                 : config.bow;
-        SHOTS.put(id, new Shot(arrow.position(), velocity, style, tick));
+        boolean burning = arrow.isOnFire() || (SHOTS.containsKey(id) && SHOTS.get(id).burning());
+        SHOTS.put(id, new Shot(id, arrow.position(), velocity, style, tick, burning));
     }
 
     public static void onTargetBlock(BlockPos pos, int power) {
         var config = HitmarkerConfig.get();
+        var target = power == 15 && config.bullseye.enabled ? config.bullseye : config.targetBlock;
+        onBlockHit(pos, target, false);
+    }
+
+    public static void onTnt(BlockPos pos) {
+        onBlockHit(pos, HitmarkerConfig.get().tnt, true);
+    }
+
+    public static void onBell(BlockPos pos) {
+        onBlockHit(pos, HitmarkerConfig.get().bell, false);
+    }
+
+    private static void onBlockHit(BlockPos pos, HitmarkerConfig.Target target, boolean needsFire) {
         var level = Minecraft.getInstance().level;
         var player = Minecraft.getInstance().player;
-        if (level == null || player == null || level != lastLevel) return;
-
-        var target = power == 15 && config.bullseye.enabled ? config.bullseye : config.targetBlock;
-        if (!target.enabled) return;
+        if (!target.enabled || level == null || player == null || level != lastLevel) return;
 
         var iterator = SHOTS.values().iterator();
         while (iterator.hasNext()) {
             Shot shot = iterator.next();
+            // the flame may only reach us after the arrow spawns, so check again now
+            boolean burning = shot.burning()
+                    || (level.getEntity(shot.id()) instanceof AbstractArrow arrow && arrow.isOnFire());
+            if (needsFire && !burning) continue;
             if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
                 iterator.remove(); // one marker per shot
                 HitmarkerHud.trigger(shot.style().with(target), true);

@@ -5,7 +5,8 @@
 	"client": [
 		"ExampleClientMixin",
 		"DamageEventMixin",
-		"TargetBlockMixin"
+		"TargetBlockMixin",
+		"BellMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

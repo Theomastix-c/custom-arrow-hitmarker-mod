@@ -45,6 +45,11 @@ public class HitmarkerCommands {
             root.then(option("bullseye", onOff,
                     v -> HitmarkerConfig.get().bullseye.enabled = v.equals("on")));
 
+            root.then(option("tnt", onOff,
+                    v -> HitmarkerConfig.get().tnt.enabled = v.equals("on")));
+            root.then(option("bell", onOff,
+                    v -> HitmarkerConfig.get().bell.enabled = v.equals("on")));
+
             var kill = weapon("kill", () -> HitmarkerConfig.get().kill);
             for (String value : onOff) {
                 kill.then(ClientCommands.literal(value).executes(ctx -> {
