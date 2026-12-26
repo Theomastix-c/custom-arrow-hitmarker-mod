@@ -19,6 +19,7 @@ public class HitmarkerConfig {
         public boolean sound = true;
         public float volume = 0.5F;
         public float pitch = 1.0F;
+        public boolean enabled = true;       // weapon on/off
 
         public Style() {}
 
@@ -38,6 +39,7 @@ public class HitmarkerConfig {
             s.sound = sound;
             s.volume = volume;
             s.pitch = pitch;
+            s.enabled = enabled;
             return s;
         }
 

@@ -21,11 +21,11 @@ public class HitmarkerConfigScreen extends Screen {
     private static final int[] TAB_WIDTHS = {40, 62, 52, 40, 48, 52};
     private static final String[] EXTRAS = {"End Crystal", "Target Block", "Bullseye", "TNT", "Bell"};
     private static final String[] EXTRA_HELP = {
-            "Show a hitmarker when you hit end crystals.",
-            "Show a hitmarker when you hit target blocks.",
-            "Show a hitmarker for a full 15 signal on a target block.",
-            "Show a hitmarker when your flaming projectile lights TNT.",
-            "Show a hitmarker when your shot rings a bell."
+            "Show a hitmarker when you hit end crystals",
+            "Show a hitmarker when you hit target blocks",
+            "Show a hitmarker for a full 15 signal on a target block",
+            "Show a hitmarker when your flaming projectile lights TNT",
+            "Show a hitmarker when your shot rings a bell"
     };
     private static final int KILL = 3;
     private static final int EXTRA_TAB = 4;
@@ -39,6 +39,7 @@ public class HitmarkerConfigScreen extends Screen {
     private final String before = HitmarkerConfig.snapshot(); // for Cancel
     private int tab = 0;
     private int rowY;
+    private boolean locked = false; // greys out rows while the marker is off
     private int editing = -1; // which extra has its own page open, -1 for none
     private final List<Button> resetButtons = new ArrayList<>();
 
@@ -82,6 +83,7 @@ public class HitmarkerConfigScreen extends Screen {
     @Override
     protected void init() {
         resetButtons.clear();
+        locked = false;
         if (editing >= 0) {
             editPage();
             return;
@@ -107,11 +109,22 @@ public class HitmarkerConfigScreen extends Screen {
             }
         } else {
             if (tab == KILL) {
-                toggle("Kill Marker", null, config.killEnabled,
+                toggle("Kill Marker", "When on, a kill shows this marker and sound instead of the normal hit",
+                        config.killEnabled,
                         () -> config.killEnabled = !config.killEnabled,
                         () -> config.killEnabled = false);
+            } else {
+                var weapon = styleOf(config, tab);
+                toggle(TABS[tab] + " Hitmarker",
+                        "When on, " + TABS[tab].toLowerCase() + " hits show this marker and sound",
+                        weapon.enabled,
+                        () -> weapon.enabled = !weapon.enabled,
+                        () -> weapon.enabled = true);
             }
+            // the on/off row above stays clickable
+            locked = tab == KILL ? !config.killEnabled : !styleOf(config, tab).enabled;
             styleRows(styleOf(config, tab), styleOf(defaults, tab));
+            locked = false;
         }
 
         int bottom = height - 24;
@@ -187,7 +200,7 @@ public class HitmarkerConfigScreen extends Screen {
                         () -> style.color = next(COLORS, style.color)),
                 () -> style.color = fallback.color);
 
-        button("\u266A", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style));
+        button("\u266A", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style)).active = !locked;
         row("Sound", null,
                 cycle(style.sound ? style.soundType : "off", x, 128, () -> nextSound(style)),
                 () -> {
@@ -225,14 +238,16 @@ public class HitmarkerConfigScreen extends Screen {
 
     private void generalRows() {
         var config = HitmarkerConfig.get();
-        toggle("Mobs", "Show hitmarkers when you hit mobs.", config.mob.enabled,
+        toggle("Mobs", "Show hitmarkers when you hit mobs", config.mob.enabled,
                 () -> config.mob.enabled = !config.mob.enabled,
                 () -> config.mob.enabled = true);
-        toggle("Players", "Show hitmarkers when you hit players.", config.player.enabled,
+        toggle("Players", "Show hitmarkers when you hit players", config.player.enabled,
                 () -> config.player.enabled = !config.player.enabled,
                 () -> config.player.enabled = true);
         // set apart from the other rows; Cancel still undoes it
-        button("\u00A7cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset);
+        button("\u00A7cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
+                .setTooltip(Tooltip.create(Component.literal(
+                        "WARNING: this resets every setting on every tab")));
     }
 
     private void toggle(String name, String help, boolean on, Runnable flip, Runnable reset) {
@@ -252,7 +267,12 @@ public class HitmarkerConfigScreen extends Screen {
             label.setTooltip(tooltip);
             control.setTooltip(tooltip);
         }
-        resetButtons.add(button("", width / 2 + 134, rowY, 20, reset));
+        Button resetButton = button("", width / 2 + 134, rowY, 20, reset);
+        resetButtons.add(resetButton);
+        if (locked) {
+            control.active = false;
+            resetButton.active = false;
+        }
         rowY += 22;
     }
 
@@ -290,7 +310,7 @@ public class HitmarkerConfigScreen extends Screen {
             int left = button.getX() + 5;
             int top = button.getY() + 5;
             drawIcon(graphics, left + 1, top + 1, 0xFF3F3F3F); // shadow
-            drawIcon(graphics, left, top, 0xFFFFFFFF);
+            drawIcon(graphics, left, top, button.active ? 0xFFFFFFFF : 0xFF808080);
         }
         if (tab == GENERAL) return;
 

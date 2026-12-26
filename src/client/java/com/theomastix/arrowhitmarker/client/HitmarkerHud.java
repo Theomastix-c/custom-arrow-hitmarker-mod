@@ -19,6 +19,8 @@ public class HitmarkerHud {
     private static long hitTime = 0;
 
     public static void trigger(HitmarkerConfig.Style hitStyle, boolean allowSound) {
+        if (!hitStyle.enabled) return; // this weapon is turned off
+
         style = hitStyle;
         hitTime = System.currentTimeMillis();
         if (allowSound && style.sound) playSound(style);

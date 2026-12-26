@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -27,11 +28,25 @@ public class HitmarkerCommands {
                 return 1;
             });
 
-            root.then(weapon("bow", () -> HitmarkerConfig.get().bow));
-            root.then(weapon("crossbow", () -> HitmarkerConfig.get().crossbow));
-            root.then(weapon("trident", () -> HitmarkerConfig.get().trident));
-
             String[] onOff = {"on", "off"};
+            Map<String, Supplier<HitmarkerConfig.Style>> weapons = Map.of(
+                    "bow", () -> HitmarkerConfig.get().bow,
+                    "crossbow", () -> HitmarkerConfig.get().crossbow,
+                    "trident", () -> HitmarkerConfig.get().trident);
+            weapons.forEach((name, style) -> {
+                var node = weapon(name, style);
+                for (String value : onOff) {
+                    node.then(ClientCommands.literal(value).executes(ctx -> {
+                        style.get().enabled = value.equals("on");
+                        save();
+                        ctx.getSource().sendFeedback(
+                                Component.literal("Hitmarker " + name + ": " + value));
+                        return 1;
+                    }));
+                }
+                root.then(node);
+            });
+
             root.then(option("mobs", onOff,
                     v -> HitmarkerConfig.get().mob.enabled = v.equals("on")));
             root.then(option("players", onOff,

@@ -70,6 +70,7 @@ public class DamageEventMixin {
             var style = trident ? config.trident
                     : ShotTracker.isCrossbow(packet.sourceDirectId()) ? config.crossbow
                     : config.bow;
+            if (!style.enabled) return; // also skips the kill marker
 
             if (config.killEnabled) {
                 com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId(), style.with(target));
