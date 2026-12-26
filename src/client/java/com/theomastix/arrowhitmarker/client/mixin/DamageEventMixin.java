@@ -63,7 +63,9 @@ public class DamageEventMixin {
 
         if (mine && (arrow || trident) && packet.entityId() != player.getId()) {
             var config = HitmarkerConfig.get();
-            var target = level.getEntity(packet.entityId()) instanceof Player
+            var entity = level.getEntity(packet.entityId());
+            String name = entity == null ? "target" : entity.getName().getString();
+            var target = entity instanceof Player
                     ? config.player : config.mob;
             if (!target.enabled) return;
 
@@ -73,9 +75,9 @@ public class DamageEventMixin {
             if (!style.enabled) return; // also skips the kill marker
 
             if (config.killEnabled) {
-                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId(), style.with(target));
+                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId(), style.with(target), name);
             } else {
-                HitmarkerHud.trigger(style.with(target), true);
+                HitmarkerHud.trigger(style.with(target), true, "Hit " + name);
             }
         }
     }

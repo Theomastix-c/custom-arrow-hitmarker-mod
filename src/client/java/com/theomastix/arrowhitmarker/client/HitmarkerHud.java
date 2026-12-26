@@ -17,12 +17,24 @@ public class HitmarkerHud {
 
     private static HitmarkerConfig.Style style;
     private static long hitTime = 0;
+    private static String caption = "";
+    private static int captionColor = 0;
+    private static long captionTime = 0;
+    public static final String[] CAPTION_POSITIONS =
+            {"middle", "top-left", "top-right", "bottom-left", "bottom-right"};
+    private static final float CAPTION_SCALE = 0.75F; // smaller than normal text
+    private static final int CAPTION_MS = 1500; // longer than the marker, so it can be read
 
-    public static void trigger(HitmarkerConfig.Style hitStyle, boolean allowSound) {
+    public static void trigger(HitmarkerConfig.Style hitStyle, boolean allowSound, String text) {
         if (!hitStyle.enabled) return; // this weapon is turned off
 
         style = hitStyle;
         hitTime = System.currentTimeMillis();
+        if (HitmarkerConfig.get().captions) {
+            caption = text;
+            captionColor = style.rgb();
+            captionTime = hitTime;
+        }
         if (allowSound && style.sound) playSound(style);
     }
 
@@ -50,7 +62,35 @@ public class HitmarkerHud {
                 HitmarkerHud::draw);
     }
 
+    private static void drawCaption(GuiGraphicsExtractor graphics) {
+        long age = System.currentTimeMillis() - captionTime;
+        if (age >= CAPTION_MS || !HitmarkerConfig.get().captions) return;
+
+        // solid at first, then fades out over the last half second
+        int alpha = (int) Math.min(255, 255 * (CAPTION_MS - age) / 500);
+        if (alpha < 8) return;
+
+        var font = Minecraft.getInstance().font;
+        String position = String.valueOf(HitmarkerConfig.get().captionPosition);
+
+        // centre of the text; corners sit 6 pixels in from the screen edges
+        float half = font.width(caption) * CAPTION_SCALE / 2;
+        float x = position.endsWith("left") ? 6 + half
+                : position.endsWith("right") ? graphics.guiWidth() - 6 - half
+                : graphics.guiWidth() / 2F;
+        float y = position.startsWith("top") ? 6
+                : position.startsWith("bottom") ? graphics.guiHeight() - 14
+                : graphics.guiHeight() / 2F + 20;
+
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(CAPTION_SCALE, CAPTION_SCALE);
+        graphics.centeredText(font, caption, 0, 0, (alpha << 24) | captionColor);
+        graphics.pose().popMatrix();
+    }
+
     private static void draw(GuiGraphicsExtractor graphics) {
+        drawCaption(graphics);
         if (style == null) return;
 
         long age = System.currentTimeMillis() - hitTime;

@@ -245,6 +245,16 @@ public class HitmarkerConfigScreen extends Screen {
         toggle("Players", "Show hitmarkers when you hit players", config.player.enabled,
                 () -> config.player.enabled = !config.player.enabled,
                 () -> config.player.enabled = true);
+        toggle("Captions", "Show words on screen saying what you hit", config.captions,
+                () -> config.captions = !config.captions,
+                () -> config.captions = false);
+        locked = !config.captions; // nothing to place while captions are off
+        row("Caption Position", "Where the caption appears on your screen",
+                button(positionName(config.captionPosition), width / 2 - 20, rowY, 150,
+                        () -> config.captionPosition =
+                                next(HitmarkerHud.CAPTION_POSITIONS, config.captionPosition)),
+                () -> config.captionPosition = "middle");
+        locked = false;
         // set apart from the other rows; Cancel still undoes it
         button("§cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
                 .setTooltip(Tooltip.create(Component.literal(
@@ -357,6 +367,17 @@ public class HitmarkerConfigScreen extends Screen {
             if (SIZE_VALUES[i][0] == style.gap && SIZE_VALUES[i][1] == style.length) return i;
         }
         return -1;
+    }
+
+    // "top-left" is shown as "Top Left"
+    private static String positionName(String position) {
+        return switch (String.valueOf(position)) {
+            case "top-left" -> "Top Left";
+            case "top-right" -> "Top Right";
+            case "bottom-left" -> "Bottom Left";
+            case "bottom-right" -> "Bottom Right";
+            default -> "Middle";
+        };
     }
 
     private static String next(String[] options, String current) {

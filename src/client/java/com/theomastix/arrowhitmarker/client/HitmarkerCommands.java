@@ -61,6 +61,12 @@ public class HitmarkerCommands {
             root.then(extra("tnt", () -> HitmarkerConfig.get().tnt));
             root.then(extra("bell", () -> HitmarkerConfig.get().bell));
 
+            root.then(option("captions", onOff,
+                    v -> HitmarkerConfig.get().captions = v.equals("on")));
+
+            root.then(option("captionposition", HitmarkerHud.CAPTION_POSITIONS,
+                    v -> HitmarkerConfig.get().captionPosition = v));
+
             var kill = weapon("kill", () -> HitmarkerConfig.get().kill);
             for (String value : onOff) {
                 kill.then(ClientCommands.literal(value).executes(ctx -> {

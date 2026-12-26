@@ -83,6 +83,8 @@ public class HitmarkerConfig {
     public Extra tnt = extra(false);
     public Extra bell = extra(false);
     public boolean killEnabled = false;
+    public boolean captions = false;
+    public String captionPosition = "middle";
     public Style kill = killStyle();
 
     private static Extra extra(boolean enabled) {

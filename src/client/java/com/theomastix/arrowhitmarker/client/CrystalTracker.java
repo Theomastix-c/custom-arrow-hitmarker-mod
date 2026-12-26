@@ -67,18 +67,19 @@ public class CrystalTracker {
     public static void onTargetBlock(BlockPos pos, int power) {
         var config = HitmarkerConfig.get();
         var target = power == 15 && config.bullseye.enabled ? config.bullseye : config.targetBlock;
-        onBlockHit(pos, target, false);
+        onBlockHit(pos, target, false, power == 15 ? "Bullseye!" : "Target Hit");
     }
 
     public static void onTnt(BlockPos pos) {
-        onBlockHit(pos, HitmarkerConfig.get().tnt, true);
+        onBlockHit(pos, HitmarkerConfig.get().tnt, true, "TNT Lit!");
     }
 
     public static void onBell(BlockPos pos) {
-        onBlockHit(pos, HitmarkerConfig.get().bell, false);
+        onBlockHit(pos, HitmarkerConfig.get().bell, false, "Bell Rung!");
     }
 
-    private static void onBlockHit(BlockPos pos, HitmarkerConfig.Extra target, boolean needsFire) {
+    private static void onBlockHit(BlockPos pos, HitmarkerConfig.Extra target, boolean needsFire,
+                                   String text) {
         var level = Minecraft.getInstance().level;
         var player = Minecraft.getInstance().player;
         if (!target.enabled || level == null || player == null || level != lastLevel) return;
@@ -92,7 +93,7 @@ public class CrystalTracker {
             if (needsFire && !burning) continue;
             if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
                 iterator.remove(); // one marker per shot
-                HitmarkerHud.trigger(target.apply(shot.style()), true);
+                HitmarkerHud.trigger(target.apply(shot.style()), true, text);
                 return;
             }
         }
@@ -125,7 +126,7 @@ public class CrystalTracker {
 
         for (Shot shot : SHOTS.values()) {
             if (reaches(level, shot, crystal)) {
-                HitmarkerHud.trigger(config.crystal.apply(shot.style()), true);
+                HitmarkerHud.trigger(config.crystal.apply(shot.style()), true, "Crystal Popped!");
                 return;
             }
         }
