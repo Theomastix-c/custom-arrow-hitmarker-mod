@@ -1,8 +1,6 @@
 package com.theomastix.arrowhitmarker.client.mixin;
 
 import com.theomastix.arrowhitmarker.client.CrystalTracker;
-import com.theomastix.arrowhitmarker.client.HitmarkerConfig;
-import com.theomastix.arrowhitmarker.client.HitmarkerHud;
 import com.theomastix.arrowhitmarker.client.ShotTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -12,7 +10,6 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class DamageEventMixin {
-
+    // block the vanilla player-hit ding so our own player settings apply
     @Inject(method = "handleGameEvent", at = @At("HEAD"), cancellable = true)
     private void onGameEvent(ClientboundGameEventPacket packet, CallbackInfo ci) {
         if (packet.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {
@@ -37,15 +34,18 @@ public class DamageEventMixin {
         CrystalTracker.record(packet.getId());
     }
 
+    // HEAD, so the crystal still exists when we look it up
     @Inject(method = "handleRemoveEntities", at = @At("HEAD"))
     private void onRemove(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
         var client = Minecraft.getInstance();
-
+        // this first runs on the network thread; wait for the main thread
         if (!client.isSameThread() || client.level == null) return;
 
         for (int id : packet.entityIds()) {
             if (client.level.getEntity(id) instanceof EndCrystal crystal) {
                 CrystalTracker.onRemove(crystal);
+            } else {
+                CrystalTracker.onProjectileRemoved(id);
             }
         }
     }
@@ -65,21 +65,8 @@ public class DamageEventMixin {
         if (kind == null && trident) kind = "trident";
 
         if (mine && kind != null && packet.entityId() != player.getId()) {
-            var config = HitmarkerConfig.get();
-            var entity = level.getEntity(packet.entityId());
-            String name = entity == null ? "target" : entity.getName().getString();
-            var target = entity instanceof Player
-                    ? config.player : config.mob;
-            if (!target.enabled) return;
-
-            var style = ShotTracker.styleFor(config, kind);
-            if (!style.enabled) return; // also skips the kill marker
-
-            if (config.killEnabled) {
-                com.theomastix.arrowhitmarker.client.KillTracker.watch(packet.entityId(), style.with(target), name);
-            } else {
-                HitmarkerHud.trigger(style.with(target), true, "Hit " + name);
-            }
+            CrystalTracker.markHandled(packet.sourceDirectId());
+            CrystalTracker.hitEntity(level.getEntity(packet.entityId()), packet.entityId(), kind);
         }
     }
 }

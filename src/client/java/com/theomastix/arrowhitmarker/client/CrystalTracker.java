@@ -5,17 +5,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 
-// Calculate projectile flight for end crystal detection
+// Blocks and crystals send no damage event, so hits are matched against our projectile's flight path.
 public class CrystalTracker {
-
     private record Shot(int id, Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick,
                         boolean burning, double gravity) {}
 
@@ -23,6 +27,7 @@ public class CrystalTracker {
     private static final int MEMORY_TICKS = 200;
     private static final int SLACK_TICKS = 10;
     private static ClientLevel lastLevel;
+    private static final LinkedHashSet<Integer> HANDLED = new LinkedHashSet<>();
     private static int tick = 0;
 
     public static void register() {
@@ -48,6 +53,7 @@ public class CrystalTracker {
         String kind = ShotTracker.kind(id);
         if (entity == null || kind == null) return;
 
+        // keep the last flying position: a trident bounces off before the crystal is removed
         Vec3 velocity = entity.getDeltaMovement();
         if (velocity.lengthSqr() < 0.25) return;
 
@@ -55,6 +61,54 @@ public class CrystalTracker {
         double gravity = kind.equals("snowball") || kind.equals("iceball") ? 0.03 : 0.05;
         boolean burning = entity.isOnFire() || (SHOTS.containsKey(id) && SHOTS.get(id).burning());
         SHOTS.put(id, new Shot(id, entity.position(), velocity, style, tick, burning, gravity));
+    }
+
+    public static void markHandled(int projectileId) {
+        HANDLED.add(projectileId);
+        if (HANDLED.size() > 256) HANDLED.removeFirst();
+    }
+
+    public static void hitEntity(Entity entity, int entityId, String kind) {
+        var config = HitmarkerConfig.get();
+        var target = entity instanceof Player ? config.player : config.mob;
+        var style = ShotTracker.styleFor(config, kind);
+        if (!target.enabled || !style.enabled) return;
+
+        String name = entity == null ? "target" : entity.getName().getString();
+        if (config.killEnabled) {
+            KillTracker.watch(entityId, style.with(target), name);
+        } else {
+            HitmarkerHud.trigger(style.with(target), true, "Hit " + name);
+        }
+    }
+
+    // Backup: during damage immunity a stronger arrow hurts without a damage event.
+    public static void onProjectileRemoved(int id) {
+        String kind = ShotTracker.kind(id);
+        if (!"bow".equals(kind) && !"crossbow".equals(kind)) return;
+        if (HANDLED.contains(id)) return;
+
+        var level = Minecraft.getInstance().level;
+        var player = Minecraft.getInstance().player;
+        Shot shot = SHOTS.get(id);
+        if (level == null || player == null || shot == null || tick - shot.tick() > 20) return;
+
+        var arrow = level.getEntity(id);
+        // far arrows are also removed just for going out of view
+        if (arrow == null || arrow.distanceTo(player) > 56) return;
+
+        Vec3 from = shot.position().subtract(shot.velocity());
+        Vec3 to = shot.position().add(shot.velocity().scale(2));
+        var nearby = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1),
+                e -> e != player && !(e instanceof ArmorStand));
+        for (LivingEntity entity : nearby) {
+            var box = entity.getBoundingBox().inflate(0.5);
+            if (box.contains(from) || box.clip(from, to).isPresent()) {
+                markHandled(id);
+                hitEntity(entity, entity.getId(), kind);
+                return;
+            }
+        }
     }
 
     public static void onTargetBlock(BlockPos pos, int power) {
@@ -80,12 +134,11 @@ public class CrystalTracker {
         var iterator = SHOTS.values().iterator();
         while (iterator.hasNext()) {
             Shot shot = iterator.next();
-            // the flame may only reach us after the arrow spawns, so check again now
             var entity = level.getEntity(shot.id());
             boolean burning = shot.burning() || (entity != null && entity.isOnFire());
             if (needsFire && !burning) continue;
             if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
-                iterator.remove(); // one marker per shot
+                iterator.remove();
                 HitmarkerHud.trigger(target.apply(shot.style()), true, text);
                 return;
             }

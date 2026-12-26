@@ -27,6 +27,7 @@ public class HitmarkerConfig {
             this.color = color;
         }
 
+        // a copy of this style with the target's overrides applied
         public Style with(Target target) {
             Style s = new Style();
             s.design = design;
@@ -79,7 +80,7 @@ public class HitmarkerConfig {
     public Target mob = new Target();
     public Target player = new Target();
     public Extra crystal = extra(false);
-    public Extra targetBlock = extra(true);
+    public Extra targetBlock = extra(false);
     public Extra bullseye = bullseyeExtra();
     public Extra tnt = extra(false);
     public Extra bell = extra(false);
@@ -96,7 +97,6 @@ public class HitmarkerConfig {
 
     private static Extra bullseyeExtra() {
         Extra e = extra(true);
-        e.custom = true;
         e.style.color = "#00FF00";
         e.style.soundType = "levelup";
         return e;

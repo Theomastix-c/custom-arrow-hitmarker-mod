@@ -6,14 +6,14 @@ Customizable hitmarkers and hit sounds for your projectiles. A client-side Fabri
 
 ## Features
 
-- **Weapons:** bow, crossbow, trident, snowball and ice ball, each with its own style and on/off toggle
-- **Objects:** end crystals, target blocks, bullseyes, TNT and bells, each set to off, the weapon's style or a custom one
-- **Targets:** separate toggles for mobs and players
-- **Style:** choose the design, size, color, sound, volume and pitch
-- **Kill marker:** a separate marker for kills
-- **Captions:** on-screen text such as "Bullseye!", in the middle or any corner
+- **Weapons:** bow, crossbow, trident, snowball and ice ball, each with its own customizable hitmarker style and enable/disable toggle
+- **Objects:** end crystals, target blocks, bullseyes, TNT and bells. Each can be disabled, use the hitmarker style of the weapon that triggered it, or have a custom style
+- **Targets:** separate toggles to enable or disable hitmarkers for mobs and players
+- **Customization:** customize hitmarker design, size, color, sound, volume and pitch
+- **Kill marker:** a separate hitmarker that appears when a player eliminates another player or mob.
+- **Captions:** display contextual on-screen messages when performing specific actions (e.g. "Hit Slime" when hitting a slime), messages can appear in the center or any corner of the screen.
 
-Snowball, ice ball, end crystal, TNT, bell, kill marker and captions are off by default.
+Snowball, ice ball, end crystal, target block, TNT, bell, kill marker and captions are off by default.
 
 ## Installation
 
@@ -38,7 +38,7 @@ The jar appears in `build/libs`.
 
 ## Planned
 
-- Distance in captions
+- Captions with distance
 - Custom uploaded hitmarkers and sounds
 
 ## Issues and license
