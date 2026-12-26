@@ -75,6 +75,8 @@ public class HitmarkerConfig {
     public Style bow = new Style();
     public Style crossbow = new Style("#FFD700");
     public Style trident = new Style("#00FFFF");
+    public Style snowball = new Style();
+    public Style iceball = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
     public Extra crystal = extra(false);

@@ -1,38 +1,56 @@
 package com.theomastix.arrowhitmarker.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ShotTracker {
-    // projectile id -> was it fired from a crossbow (keeps the latest 256)
-    private static final Map<Integer, Boolean> SHOTS = new LinkedHashMap<>() {
+    // our projectile id -> which weapon it came from (keeps the latest 256)
+    private static final Map<Integer, String> SHOTS = new LinkedHashMap<>() {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Boolean> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<Integer, String> eldest) {
             return size() > 256;
         }
     };
 
     public static void onSpawn(int entityId, int ownerData, LocalPlayer player) {
-        if (ownerData != player.getId()) {
-            SHOTS.remove(entityId);
-            return;
+        SHOTS.remove(entityId);
+        var level = Minecraft.getInstance().level;
+        if (ownerData != player.getId() || level == null) return;
+
+        var entity = level.getEntity(entityId);
+        if (entity == null) return;
+
+        String type = EntityType.getKey(entity.getType()).getPath();
+        if (type.equals("snowball")) SHOTS.put(entityId, "snowball");
+        else if (type.equals("ice_ball")) SHOTS.put(entityId, "iceball");
+        else if (type.equals("trident")) SHOTS.put(entityId, "trident");
+        else if (type.endsWith("arrow")) {
+            SHOTS.put(entityId, isHoldingCrossbow(player) ? "crossbow" : "bow");
         }
-        SHOTS.put(entityId, isHoldingCrossbow(player));
+    }
+
+    // null if the projectile is not one of ours
+    public static String kind(int projectileId) {
+        return SHOTS.get(projectileId);
+    }
+
+    public static HitmarkerConfig.Style styleFor(HitmarkerConfig config, String kind) {
+        return switch (kind) {
+            case "crossbow" -> config.crossbow;
+            case "trident" -> config.trident;
+            case "snowball" -> config.snowball;
+            case "iceball" -> config.iceball;
+            default -> config.bow;
+        };
     }
 
     public static Iterable<Integer> ids() {
         return SHOTS.keySet();
-    }
-
-    public static boolean isMine(int projectileId) {
-        return SHOTS.containsKey(projectileId);
-    }
-
-    public static boolean isCrossbow(int projectileId) {
-        return SHOTS.getOrDefault(projectileId, false);
     }
 
     private static boolean isHoldingCrossbow(LocalPlayer player) {

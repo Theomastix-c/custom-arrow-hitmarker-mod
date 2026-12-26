@@ -61,7 +61,11 @@ public class DamageEventMixin {
         boolean arrow = packet.sourceType().is(DamageTypes.ARROW);
         boolean trident = packet.sourceType().is(DamageTypes.TRIDENT);
 
-        if (mine && (arrow || trident) && packet.entityId() != player.getId()) {
+        String kind = ShotTracker.kind(packet.sourceDirectId());
+        if (kind == null && arrow) kind = "bow";
+        if (kind == null && trident) kind = "trident";
+
+        if (mine && kind != null && packet.entityId() != player.getId()) {
             var config = HitmarkerConfig.get();
             var entity = level.getEntity(packet.entityId());
             String name = entity == null ? "target" : entity.getName().getString();
@@ -69,9 +73,7 @@ public class DamageEventMixin {
                     ? config.player : config.mob;
             if (!target.enabled) return;
 
-            var style = trident ? config.trident
-                    : ShotTracker.isCrossbow(packet.sourceDirectId()) ? config.crossbow
-                    : config.bow;
+            var style = ShotTracker.styleFor(config, kind);
             if (!style.enabled) return; // also skips the kill marker
 
             if (config.killEnabled) {

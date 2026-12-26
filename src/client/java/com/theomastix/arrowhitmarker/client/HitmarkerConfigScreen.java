@@ -28,6 +28,8 @@ public class HitmarkerConfigScreen extends Screen {
             "Show a hitmarker when your flaming projectile lights TNT",
             "Show a hitmarker when your shot rings a bell"
     };
+    // listed above the extras; they are weapons with their own look
+    private static final String[] THROWABLES = {"Snowball", "Ice Ball"};
     private static final int KILL = 3;
     private static final int EXTRA_TAB = 4;
     private static final int GENERAL = 5;
@@ -81,6 +83,16 @@ public class HitmarkerConfigScreen extends Screen {
         };
     }
 
+    // edit pages: 0-4 are the extras, then snowball and ice ball
+    private static String editName(int index) {
+        return index < EXTRAS.length ? EXTRAS[index] : THROWABLES[index - EXTRAS.length];
+    }
+
+    private static HitmarkerConfig.Style editStyle(HitmarkerConfig config, int index) {
+        if (index < EXTRAS.length) return extraOf(config, index).style;
+        return index == EXTRAS.length ? config.snowball : config.iceball;
+    }
+
     @Override
     protected void init() {
         resetButtons.clear();
@@ -105,6 +117,8 @@ public class HitmarkerConfigScreen extends Screen {
         if (tab == GENERAL) {
             generalRows();
         } else if (tab == EXTRA_TAB) {
+            throwableRow(EXTRAS.length, config.snowball, () -> config.snowball = defaults.snowball);
+            throwableRow(EXTRAS.length + 1, config.iceball, () -> config.iceball = defaults.iceball);
             for (int i = 0; i < EXTRAS.length; i++) {
                 extraRow(i, extraOf(config, i), extraOf(defaults, i));
             }
@@ -136,6 +150,17 @@ public class HitmarkerConfigScreen extends Screen {
         button("Apply Changes", width / 2 + 2, bottom, 153, this::onClose);
     }
 
+    private void throwableRow(int index, HitmarkerConfig.Style current, Runnable reset) {
+        String name = editName(index);
+        Button edit = button("Edit...", width / 2 + 82, rowY, 48, () -> editing = index);
+        edit.active = current.enabled;
+
+        row(name, "When on, " + name.toLowerCase() + " hits show a marker and sound",
+                button(current.enabled ? "§aOn" : "§cOff", width / 2 - 20, rowY, 100,
+                        () -> current.enabled = !current.enabled),
+                reset);
+    }
+
     // one line in the list: name, what it shows, edit, reset
     private void extraRow(int index, HitmarkerConfig.Extra current, HitmarkerConfig.Extra fallback) {
         String mode = !current.enabled ? "§cOff" : current.custom ? "Custom" : "Weapon";
@@ -163,14 +188,14 @@ public class HitmarkerConfigScreen extends Screen {
     private void editPage() {
         button("< Back", width / 2 - 155, 4, 60, () -> editing = -1);
 
-        String title = EXTRAS[editing] + " Hitmarker";
+        String title = editName(editing) + " Hitmarker";
         int w = font.width(title);
         addRenderableWidget(new StringWidget(width / 2 - w / 2, 4, w, 20,
                 Component.literal(title), font));
 
         rowY = 60;
-        styleRows(extraOf(HitmarkerConfig.get(), editing).style,
-                extraOf(new HitmarkerConfig(), editing).style);
+        styleRows(editStyle(HitmarkerConfig.get(), editing),
+                editStyle(new HitmarkerConfig(), editing));
 
         button("Done", width / 2 - 100, height - 24, 200, () -> editing = -1);
     }
@@ -328,7 +353,7 @@ public class HitmarkerConfigScreen extends Screen {
         // preview with a fake crosshair
         HitmarkerConfig.Style style;
         if (editing >= 0) {
-            style = extraOf(HitmarkerConfig.get(), editing).style;
+            style = editStyle(HitmarkerConfig.get(), editing);
         } else if (tab == EXTRA_TAB) {
             return; // the list has no preview
         } else {

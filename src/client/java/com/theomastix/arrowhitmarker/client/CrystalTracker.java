@@ -6,8 +6,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -21,7 +19,7 @@ import java.util.Map;
 public class CrystalTracker {
     // the last time we saw one of our projectiles in flight
     private record Shot(int id, Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick,
-                        boolean burning) {}
+                        boolean burning, double gravity) {}
 
     private static final Map<Integer, Shot> SHOTS = new LinkedHashMap<>();
     private static final int MEMORY_TICKS = 200; // 10 seconds
@@ -48,20 +46,20 @@ public class CrystalTracker {
     // also called when a projectile spawns, so point-blank shots are not missed
     public static void record(int id) {
         var level = Minecraft.getInstance().level;
-        if (level == null || !(level.getEntity(id) instanceof AbstractArrow arrow)) return;
-        if (!ShotTracker.isMine(id)) return;
+        if (level == null) return;
+        var entity = level.getEntity(id);
+        String kind = ShotTracker.kind(id);
+        if (entity == null || kind == null) return;
 
         // stuck or barely moving: keep the last flying position, since
         // a trident bounces off a crystal before the crystal is removed
-        Vec3 velocity = arrow.getDeltaMovement();
+        Vec3 velocity = entity.getDeltaMovement();
         if (velocity.lengthSqr() < 0.25) return;
 
-        var config = HitmarkerConfig.get();
-        var style = arrow instanceof ThrownTrident ? config.trident
-                : ShotTracker.isCrossbow(id) ? config.crossbow
-                : config.bow;
-        boolean burning = arrow.isOnFire() || (SHOTS.containsKey(id) && SHOTS.get(id).burning());
-        SHOTS.put(id, new Shot(id, arrow.position(), velocity, style, tick, burning));
+        var style = ShotTracker.styleFor(HitmarkerConfig.get(), kind);
+        double gravity = kind.equals("snowball") || kind.equals("iceball") ? 0.03 : 0.05;
+        boolean burning = entity.isOnFire() || (SHOTS.containsKey(id) && SHOTS.get(id).burning());
+        SHOTS.put(id, new Shot(id, entity.position(), velocity, style, tick, burning, gravity));
     }
 
     public static void onTargetBlock(BlockPos pos, int power) {
@@ -88,8 +86,8 @@ public class CrystalTracker {
         while (iterator.hasNext()) {
             Shot shot = iterator.next();
             // the flame may only reach us after the arrow spawns, so check again now
-            boolean burning = shot.burning()
-                    || (level.getEntity(shot.id()) instanceof AbstractArrow arrow && arrow.isOnFire());
+            var entity = level.getEntity(shot.id());
+            boolean burning = shot.burning() || (entity != null && entity.isOnFire());
             if (needsFire && !burning) continue;
             if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
                 iterator.remove(); // one marker per shot
@@ -113,7 +111,7 @@ public class CrystalTracker {
                 return step >= elapsed - SLACK_TICKS && block.getLocation().distanceTo(center) <= 1.2;
             }
             position = next;
-            velocity = velocity.scale(0.99).add(0, -0.05, 0);
+            velocity = velocity.scale(0.99).add(0, -shot.gravity(), 0);
         }
         return false;
     }
@@ -156,7 +154,7 @@ public class CrystalTracker {
             if (blocked) return false;
 
             position = next;
-            velocity = velocity.scale(0.99).add(0, -0.05, 0); // arrow drag and gravity
+            velocity = velocity.scale(0.99).add(0, -shot.gravity(), 0); // drag and gravity
         }
         return false;
     }

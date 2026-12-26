@@ -32,7 +32,9 @@ public class HitmarkerCommands {
             Map<String, Supplier<HitmarkerConfig.Style>> weapons = Map.of(
                     "bow", () -> HitmarkerConfig.get().bow,
                     "crossbow", () -> HitmarkerConfig.get().crossbow,
-                    "trident", () -> HitmarkerConfig.get().trident);
+                    "trident", () -> HitmarkerConfig.get().trident,
+                    "snowball", () -> HitmarkerConfig.get().snowball,
+                    "iceball", () -> HitmarkerConfig.get().iceball);
             weapons.forEach((name, style) -> {
                 var node = weapon(name, style);
                 for (String value : onOff) {
