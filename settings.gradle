@@ -9,4 +9,4 @@ pluginManagement {
 }
 
 // Should match your modid
-rootProject.name = 'custom-arrow-hitmarker-mod'
+rootProject.name = 'custom-hitmarkers'

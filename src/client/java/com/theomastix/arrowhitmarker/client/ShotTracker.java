@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ShotTracker {
-    // our projectile id -> which weapon it came from (keeps the latest 256)
+    // projectile id -> which weapon it came from
     private static final Map<Integer, String> SHOTS = new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Integer, String> eldest) {

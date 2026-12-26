@@ -10,8 +10,8 @@ import java.nio.file.Path;
 
 public class HitmarkerConfig {
     public static class Style {
-        public String design = "x";          // x, plus, corners, circle
-        public String soundType = "arrow";   // arrow, orb, bell, pling, anvil
+        public String design = "x";
+        public String soundType = "arrow";
         public String color = "#FFFFFF";
         public int gap = 4;
         public int length = 5;
@@ -19,7 +19,7 @@ public class HitmarkerConfig {
         public boolean sound = true;
         public float volume = 0.5F;
         public float pitch = 1.0F;
-        public boolean enabled = true;       // weapon on/off
+        public boolean enabled = true;
 
         public Style() {}
 
@@ -27,7 +27,6 @@ public class HitmarkerConfig {
             this.color = color;
         }
 
-        // a copy of this style with the target's overrides applied
         public Style with(Target target) {
             Style s = new Style();
             s.design = design;
@@ -75,8 +74,8 @@ public class HitmarkerConfig {
     public Style bow = new Style();
     public Style crossbow = new Style("#FFD700");
     public Style trident = new Style("#00FFFF");
-    public Style snowball = new Style();
-    public Style iceball = new Style("#00FFFF");
+    public Style snowball = offStyle("#FFFFFF");
+    public Style iceball = offStyle("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
     public Extra crystal = extra(false);
@@ -101,6 +100,12 @@ public class HitmarkerConfig {
         e.style.color = "#00FF00";
         e.style.soundType = "levelup";
         return e;
+    }
+
+    private static Style offStyle(String color) {
+        Style s = new Style(color);
+        s.enabled = false;
+        return s;
     }
 
     private static Style killStyle() {

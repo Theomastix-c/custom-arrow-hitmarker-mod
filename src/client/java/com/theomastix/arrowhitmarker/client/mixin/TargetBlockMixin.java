@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientLevel.class)
 public class TargetBlockMixin {
-    // runs when the server says a block changed
+
     @Inject(method = "setServerVerifiedBlockState", at = @At("HEAD"))
     private void onBlockUpdate(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {
-        // the old block is still in place here
+
         var old = ((ClientLevel) (Object) this).getBlockState(pos);
         if (old.is(Blocks.TNT) && !state.is(Blocks.TNT)) CrystalTracker.onTnt(pos);
 

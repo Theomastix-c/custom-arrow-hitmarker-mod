@@ -13,17 +13,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Crystals and target blocks send no damage event, so a hit is: a crystal disappears or a
-// target block powers up where our projectile should be.
-// Far away the game stops showing the projectile, so we calculate the rest of its flight.
+// Calculate projectile flight for end crystal detection
 public class CrystalTracker {
-    // the last time we saw one of our projectiles in flight
+
     private record Shot(int id, Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick,
                         boolean burning, double gravity) {}
 
     private static final Map<Integer, Shot> SHOTS = new LinkedHashMap<>();
-    private static final int MEMORY_TICKS = 200; // 10 seconds
-    private static final int SLACK_TICKS = 10;   // allows for lag
+    private static final int MEMORY_TICKS = 200;
+    private static final int SLACK_TICKS = 10;
     private static ClientLevel lastLevel;
     private static int tick = 0;
 
@@ -43,7 +41,6 @@ public class CrystalTracker {
         });
     }
 
-    // also called when a projectile spawns, so point-blank shots are not missed
     public static void record(int id) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
@@ -51,8 +48,6 @@ public class CrystalTracker {
         String kind = ShotTracker.kind(id);
         if (entity == null || kind == null) return;
 
-        // stuck or barely moving: keep the last flying position, since
-        // a trident bounces off a crystal before the crystal is removed
         Vec3 velocity = entity.getDeltaMovement();
         if (velocity.lengthSqr() < 0.25) return;
 
@@ -97,7 +92,6 @@ public class CrystalTracker {
         }
     }
 
-    // follows the shot until it runs into a block, and checks it is this one
     private static boolean hitsBlock(ClientLevel level, Shot shot, Vec3 center, Entity viewer) {
         int elapsed = tick - shot.tick();
         Vec3 position = shot.position();
@@ -116,7 +110,6 @@ public class CrystalTracker {
         return false;
     }
 
-    // called just before the client removes an entity
     public static void onRemove(EndCrystal crystal) {
         var config = HitmarkerConfig.get();
         var level = lastLevel;
@@ -130,14 +123,12 @@ public class CrystalTracker {
         }
     }
 
-    // would this shot be at the crystal about now?
     private static boolean reaches(ClientLevel level, Shot shot, EndCrystal crystal) {
         Vec3 center = crystal.getBoundingBox().getCenter();
         int elapsed = tick - shot.tick();
         Vec3 position = shot.position();
         Vec3 velocity = shot.velocity();
 
-        // just behind the last sighting
         if (elapsed <= SLACK_TICKS
                 && distance(center, position.subtract(velocity.scale(2)), position) <= 2.5) {
             return true;
@@ -154,7 +145,7 @@ public class CrystalTracker {
             if (blocked) return false;
 
             position = next;
-            velocity = velocity.scale(0.99).add(0, -shot.gravity(), 0); // drag and gravity
+            velocity = velocity.scale(0.99).add(0, -shot.gravity(), 0);
         }
         return false;
     }

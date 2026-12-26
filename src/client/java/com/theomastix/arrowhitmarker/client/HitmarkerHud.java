@@ -22,11 +22,11 @@ public class HitmarkerHud {
     private static long captionTime = 0;
     public static final String[] CAPTION_POSITIONS =
             {"middle", "top-left", "top-right", "bottom-left", "bottom-right"};
-    private static final float CAPTION_SCALE = 0.75F; // smaller than normal text
-    private static final int CAPTION_MS = 1500; // longer than the marker, so it can be read
+    private static final float CAPTION_SCALE = 0.75F;
+    private static final int CAPTION_MS = 1500;
 
     public static void trigger(HitmarkerConfig.Style hitStyle, boolean allowSound, String text) {
-        if (!hitStyle.enabled) return; // this weapon is turned off
+        if (!hitStyle.enabled) return;
 
         style = hitStyle;
         hitTime = System.currentTimeMillis();
@@ -66,14 +66,12 @@ public class HitmarkerHud {
         long age = System.currentTimeMillis() - captionTime;
         if (age >= CAPTION_MS || !HitmarkerConfig.get().captions) return;
 
-        // solid at first, then fades out over the last half second
         int alpha = (int) Math.min(255, 255 * (CAPTION_MS - age) / 500);
         if (alpha < 8) return;
 
         var font = Minecraft.getInstance().font;
         String position = String.valueOf(HitmarkerConfig.get().captionPosition);
 
-        // centre of the text; corners sit 6 pixels in from the screen edges
         float half = font.width(caption) * CAPTION_SCALE / 2;
         float x = position.endsWith("left") ? 6 + half
                 : position.endsWith("right") ? graphics.guiWidth() - 6 - half
@@ -138,7 +136,6 @@ public class HitmarkerHud {
                 }
             }
             case "burst" -> {
-                // long diagonals with short straight lines between them
                 for (int i = start; i < end; i++) mirrored(graphics, x, y, i, i, color);
                 for (int i = start + 2; i < end; i++) {
                     mirrored(graphics, x, y, i, 0, color);
@@ -146,7 +143,6 @@ public class HitmarkerHud {
                 }
             }
             case "focus" -> {
-                // four arrowheads pointing toward the crosshair
                 for (int i = 0; i < s.length - 1; i++) {
                     mirrored(graphics, x, y, start + i, start, color);
                     mirrored(graphics, x, y, start, start + i, color);
@@ -158,7 +154,7 @@ public class HitmarkerHud {
         }
     }
 
-    // draws the pixel in all four directions, without drawing any spot twice
+    // draws the pixel in all four directions
     private static void mirrored(GuiGraphicsExtractor graphics, int x, int y,
                                  int dx, int dy, int color) {
         pixel(graphics, x + dx, y + dy, color);

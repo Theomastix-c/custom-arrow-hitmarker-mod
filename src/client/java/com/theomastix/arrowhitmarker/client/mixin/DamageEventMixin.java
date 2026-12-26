@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class DamageEventMixin {
-    // block the vanilla player-hit ding so our own player settings apply
+
     @Inject(method = "handleGameEvent", at = @At("HEAD"), cancellable = true)
     private void onGameEvent(ClientboundGameEventPacket packet, CallbackInfo ci) {
         if (packet.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {
@@ -37,11 +37,10 @@ public class DamageEventMixin {
         CrystalTracker.record(packet.getId());
     }
 
-    // HEAD, so the crystal still exists when we look it up
     @Inject(method = "handleRemoveEntities", at = @At("HEAD"))
     private void onRemove(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
         var client = Minecraft.getInstance();
-        // this first runs on the network thread; wait for the main thread
+
         if (!client.isSameThread() || client.level == null) return;
 
         for (int id : packet.entityIds()) {

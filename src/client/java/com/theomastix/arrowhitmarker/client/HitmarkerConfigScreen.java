@@ -28,13 +28,13 @@ public class HitmarkerConfigScreen extends Screen {
             "Show a hitmarker when your flaming projectile lights TNT",
             "Show a hitmarker when your shot rings a bell"
     };
-    // listed above the extras; they are weapons with their own look
+
     private static final String[] THROWABLES = {"Snowball", "Ice Ball"};
     private static final int KILL = 3;
     private static final int EXTRA_TAB = 4;
     private static final int GENERAL = 5;
-    private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
-    private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
+    private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF", "#AA00FF"};
+    private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink", "Purple"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
     private static final int[][] SIZE_VALUES = {{3, 3}, {4, 5}, {6, 8}}; // gap, length
 
@@ -42,11 +42,10 @@ public class HitmarkerConfigScreen extends Screen {
     private final String before = HitmarkerConfig.snapshot(); // for Cancel
     private int tab = 0;
     private int rowY;
-    private boolean locked = false; // greys out rows while the marker is off
-    private int editing = -1; // which extra has its own page open, -1 for none
+    private boolean locked = false;
+    private int editing = -1;
     private final List<Button> resetButtons = new ArrayList<>();
 
-    // the reset arrow, drawn by hand because the font's symbol is tiny
     private static final String[] RESET_ICON = {
             "...#.....",
             "..##.....",
@@ -60,7 +59,7 @@ public class HitmarkerConfigScreen extends Screen {
     };
 
     public HitmarkerConfigScreen(Screen parent) {
-        super(Component.literal("Arrow Hitmarker Settings"));
+        super(Component.literal("Custom Hitmarkers Settings"));
         this.parent = parent;
     }
 
@@ -83,7 +82,6 @@ public class HitmarkerConfigScreen extends Screen {
         };
     }
 
-    // edit pages: 0-4 are the extras, then snowball and ice ball
     private static String editName(int index) {
         return index < EXTRAS.length ? EXTRAS[index] : THROWABLES[index - EXTRAS.length];
     }
@@ -104,14 +102,14 @@ public class HitmarkerConfigScreen extends Screen {
         int tabX = width / 2 - 152;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            // weapons on the left, the other pages set slightly apart
+
             if (i == KILL) tabX += 10;
             Button button = button(TABS[i], tabX, 4, TAB_WIDTHS[i], () -> tab = index);
-            button.active = i != tab; // the open tab is greyed out
+            button.active = i != tab;
             tabX += TAB_WIDTHS[i];
         }
 
-        rowY = tab == GENERAL || tab == EXTRA_TAB ? 30 : 60; // no preview above these
+        rowY = tab == GENERAL || tab == EXTRA_TAB ? 30 : 60;
         var config = HitmarkerConfig.get();
         var defaults = new HitmarkerConfig();
         if (tab == GENERAL) {
@@ -136,7 +134,7 @@ public class HitmarkerConfigScreen extends Screen {
                         () -> weapon.enabled = !weapon.enabled,
                         () -> weapon.enabled = true);
             }
-            // the on/off row above stays clickable
+
             locked = tab == KILL ? !config.killEnabled : !styleOf(config, tab).enabled;
             styleRows(styleOf(config, tab), styleOf(defaults, tab));
             locked = false;
@@ -161,7 +159,6 @@ public class HitmarkerConfigScreen extends Screen {
                 reset);
     }
 
-    // one line in the list: name, what it shows, edit, reset
     private void extraRow(int index, HitmarkerConfig.Extra current, HitmarkerConfig.Extra fallback) {
         String mode = !current.enabled ? "§cOff" : current.custom ? "Custom" : "Weapon";
         Button edit = button("Edit...", width / 2 + 82, rowY, 48, () -> editing = index);
@@ -273,7 +270,7 @@ public class HitmarkerConfigScreen extends Screen {
         toggle("Captions", "Show words on screen saying what you hit", config.captions,
                 () -> config.captions = !config.captions,
                 () -> config.captions = false);
-        locked = !config.captions; // nothing to place while captions are off
+        locked = !config.captions;
         row("Caption Position", "Where the caption appears on your screen",
                 button(positionName(config.captionPosition), width / 2 - 20, rowY, 150,
                         () -> config.captionPosition =
@@ -294,7 +291,6 @@ public class HitmarkerConfigScreen extends Screen {
         }).bounds(width / 2 - 20, rowY, 150, 20).build()), reset);
     }
 
-    // adds the label, tooltip and reset button, then moves down a line
     private void row(String name, String help, AbstractWidget control, Runnable reset) {
         var label = new StringWidget(width / 2 - 155, rowY, 130, 20, Component.literal(name), font);
         addRenderableWidget(label);
@@ -319,7 +315,7 @@ public class HitmarkerConfigScreen extends Screen {
     private Button button(String text, int x, int y, int w, Runnable action) {
         return addRenderableWidget(Button.builder(Component.literal(text), _ -> {
             action.run();
-            // don't rebuild if the action closed the screen
+
             if (minecraft.gui.screen() == this) rebuildWidgets();
         }).bounds(x, y, w, 20).build());
     }
@@ -355,7 +351,7 @@ public class HitmarkerConfigScreen extends Screen {
         if (editing >= 0) {
             style = editStyle(HitmarkerConfig.get(), editing);
         } else if (tab == EXTRA_TAB) {
-            return; // the list has no preview
+            return;
         } else {
             style = styleOf(HitmarkerConfig.get(), tab);
         }
@@ -443,7 +439,6 @@ public class HitmarkerConfigScreen extends Screen {
             apply.accept(number());
         }
 
-        // fires once after a click or a drag
         @Override
         public void onRelease(@NonNull MouseButtonEvent event) {
             super.onRelease(event);

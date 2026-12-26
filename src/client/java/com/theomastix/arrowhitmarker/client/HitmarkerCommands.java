@@ -99,13 +99,14 @@ public class HitmarkerCommands {
 
         return ClientCommands.literal(name)
                 .then(option("design", HitmarkerHud.DESIGNS, v -> style.get().design = v))
-                .then(option("color", new String[]{"white", "red", "gold", "aqua", "green", "pink"},
+                .then(option("color", new String[]{"white", "red", "gold", "aqua", "green", "pink", "purple"},
                         v -> style.get().color = switch (v) {
                             case "red" -> "#FF0000";
                             case "gold" -> "#FFD700";
                             case "aqua" -> "#00FFFF";
                             case "green" -> "#00FF00";
                             case "pink" -> "#FF55FF";
+                            case "purple" -> "#AA00FF";
                             default -> "#FFFFFF";
                         }))
                 .then(option("size", new String[]{"small", "medium", "large"}, v -> {

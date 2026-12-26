@@ -16,7 +16,6 @@ public class ArrowhitmarkerClient implements ClientModInitializer {
 		CrystalTracker.register();
 		HitmarkerCommands.register();
 
-		// unbound by default; players set it in Options > Controls
 		KeyMapping openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.arrowhitmarker.settings",
 				InputConstants.UNKNOWN.getValue(),
@@ -32,6 +31,6 @@ public class ArrowhitmarkerClient implements ClientModInitializer {
 			}
 		});
 
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> HitmarkerConfig.load());
+		ClientPlayConnectionEvents.JOIN.register((_, _, _) -> HitmarkerConfig.load());
 	}
 }

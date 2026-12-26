@@ -2,16 +2,17 @@
 	"schemaVersion": 1,
 	"id": "custom-arrow-hitmarker-mod",
 	"version": "${version}",
-	"name": "arrowhitmarker",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Custom Hitmarkers",
+	"description": "Customizable projectile hitmarkers and hit sounds for bow, crossbow, trident, snowball and ice ball. Client-side Fabric mod.",
 	"authors": [
-		"Me!"
+		"Theomastix-c"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/Theomastix-c/custom-hitmarkers",
+		"sources": "https://github.com/Theomastix-c/custom-hitmarkers",
+		"issues": "https://github.com/Theomastix-c/custom-hitmarkers/issues"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/custom-arrow-hitmarker-mod/icon.png",
 	"environment": "*",
 	"entrypoints": {
