@@ -47,7 +47,7 @@ public class HitmarkerHud {
     public static void register() {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("arrowhitmarker", "hitmarker"),
-                (graphics) -> draw(graphics));
+                HitmarkerHud::draw);
     }
 
     private static void draw(GuiGraphicsExtractor graphics) {

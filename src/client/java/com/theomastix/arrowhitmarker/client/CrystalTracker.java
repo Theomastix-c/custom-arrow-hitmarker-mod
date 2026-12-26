@@ -164,7 +164,7 @@ public class CrystalTracker {
         Vec3 line = to.subtract(from);
         if (line.lengthSqr() == 0) return point.distanceTo(from);
         double t = point.subtract(from).dot(line) / line.lengthSqr();
-        t = Math.max(0, Math.min(1, t));
+        t = Math.clamp(t, 0.0, 1.0);
         return point.distanceTo(from.add(line.scale(t)));
     }
 }

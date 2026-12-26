@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -137,7 +138,7 @@ public class HitmarkerConfigScreen extends Screen {
 
     // one line in the list: name, what it shows, edit, reset
     private void extraRow(int index, HitmarkerConfig.Extra current, HitmarkerConfig.Extra fallback) {
-        String mode = !current.enabled ? "\u00A7cOff" : current.custom ? "Custom" : "Weapon";
+        String mode = !current.enabled ? "§cOff" : current.custom ? "Custom" : "Weapon";
         Button edit = button("Edit...", width / 2 + 82, rowY, 48, () -> editing = index);
         edit.active = current.enabled && current.custom;
 
@@ -200,7 +201,7 @@ public class HitmarkerConfigScreen extends Screen {
                         () -> style.color = next(COLORS, style.color)),
                 () -> style.color = fallback.color);
 
-        button("\u266A", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style)).active = !locked;
+        button("♪", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style)).active = !locked;
         row("Sound", null,
                 cycle(style.sound ? style.soundType : "off", x, 128, () -> nextSound(style)),
                 () -> {
@@ -245,14 +246,14 @@ public class HitmarkerConfigScreen extends Screen {
                 () -> config.player.enabled = !config.player.enabled,
                 () -> config.player.enabled = true);
         // set apart from the other rows; Cancel still undoes it
-        button("\u00A7cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
+        button("§cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
                 .setTooltip(Tooltip.create(Component.literal(
                         "WARNING: this resets every setting on every tab")));
     }
 
     private void toggle(String name, String help, boolean on, Runnable flip, Runnable reset) {
-        Component text = Component.literal(on ? "\u00A7aOn" : "\u00A7cOff");
-        row(name, help, addRenderableWidget(Button.builder(text, b -> {
+        Component text = Component.literal(on ? "§aOn" : "§cOff");
+        row(name, help, addRenderableWidget(Button.builder(text, _ -> {
             flip.run();
             rebuildWidgets();
         }).bounds(width / 2 - 20, rowY, 150, 20).build()), reset);
@@ -281,7 +282,7 @@ public class HitmarkerConfigScreen extends Screen {
     }
 
     private Button button(String text, int x, int y, int w, Runnable action) {
-        return addRenderableWidget(Button.builder(Component.literal(text), b -> {
+        return addRenderableWidget(Button.builder(Component.literal(text), _ -> {
             action.run();
             // don't rebuild if the action closed the screen
             if (minecraft.gui.screen() == this) rebuildWidgets();
@@ -302,7 +303,7 @@ public class HitmarkerConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
 
         // drawn after the buttons so the icons sit on top
@@ -373,7 +374,7 @@ public class HitmarkerConfigScreen extends Screen {
         Slider(int x, int y, int min, int max, int current,
                IntFunction<String> text, IntConsumer apply, Runnable released) {
             super(x, y, 150, 20, Component.empty(),
-                    Math.max(0, Math.min(1, (current - min) / (double) (max - min))));
+                    Math.clamp((current - min) / (double) (max - min), 0.0, 1.0));
             this.min = min;
             this.max = max;
             this.text = text;
@@ -398,7 +399,7 @@ public class HitmarkerConfigScreen extends Screen {
 
         // fires once after a click or a drag
         @Override
-        public void onRelease(MouseButtonEvent event) {
+        public void onRelease(@NonNull MouseButtonEvent event) {
             super.onRelease(event);
             released.run();
         }

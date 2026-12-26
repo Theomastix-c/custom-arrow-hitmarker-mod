@@ -22,8 +22,8 @@ public class HitmarkerCommands {
     public static boolean openScreenRequested = false;
 
     public static void register() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
-            var root = ClientCommands.literal("hitmarker").executes(ctx -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> {
+            var root = ClientCommands.literal("hitmarker").executes(_ -> {
                 openScreenRequested = true; // opened on the next tick, after chat closes
                 return 1;
             });
