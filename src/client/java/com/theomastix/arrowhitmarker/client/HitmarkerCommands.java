@@ -37,18 +37,14 @@ public class HitmarkerCommands {
             root.then(option("players", onOff,
                     v -> HitmarkerConfig.get().player.enabled = v.equals("on")));
 
-            root.then(option("crystals", onOff,
-                    v -> HitmarkerConfig.get().crystal.enabled = v.equals("on")));
 
-            root.then(option("targetblock", onOff,
-                    v -> HitmarkerConfig.get().targetBlock.enabled = v.equals("on")));
-            root.then(option("bullseye", onOff,
-                    v -> HitmarkerConfig.get().bullseye.enabled = v.equals("on")));
 
-            root.then(option("tnt", onOff,
-                    v -> HitmarkerConfig.get().tnt.enabled = v.equals("on")));
-            root.then(option("bell", onOff,
-                    v -> HitmarkerConfig.get().bell.enabled = v.equals("on")));
+
+            root.then(extra("crystals", () -> HitmarkerConfig.get().crystal));
+            root.then(extra("targetblock", () -> HitmarkerConfig.get().targetBlock));
+            root.then(extra("bullseye", () -> HitmarkerConfig.get().bullseye));
+            root.then(extra("tnt", () -> HitmarkerConfig.get().tnt));
+            root.then(extra("bell", () -> HitmarkerConfig.get().bell));
 
             var kill = weapon("kill", () -> HitmarkerConfig.get().kill);
             for (String value : onOff) {
@@ -62,6 +58,14 @@ public class HitmarkerCommands {
             root.then(kill);
 
             dispatcher.register(root);
+        });
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> extra(
+            String name, Supplier<HitmarkerConfig.Extra> extra) {
+        return option(name, new String[]{"off", "weapon", "custom"}, v -> {
+            extra.get().enabled = !v.equals("off");
+            extra.get().custom = v.equals("custom");
         });
     }
 

@@ -60,30 +60,41 @@ public class HitmarkerConfig {
         public String soundType = "";
     }
 
+    // things that are not mobs or players: off, the weapon's marker, or their own
+    public static class Extra extends Target {
+        public boolean custom = false;
+        public Style style = new Style();
+
+        public Style apply(Style weapon) {
+            return custom ? style : weapon;
+        }
+    }
+
     public Style bow = new Style();
     public Style crossbow = new Style("#FFD700");
     public Style trident = new Style("#00FFFF");
     public Target mob = new Target();
     public Target player = new Target();
-    public Target crystal = offTarget();
-    public Target targetBlock = new Target();
-    public Target bullseye = bullseyeTarget();
-    public Target tnt = offTarget();
-    public Target bell = offTarget();
+    public Extra crystal = extra(false);
+    public Extra targetBlock = extra(true);
+    public Extra bullseye = bullseyeExtra();
+    public Extra tnt = extra(false);
+    public Extra bell = extra(false);
     public boolean killEnabled = false;
     public Style kill = killStyle();
 
-    private static Target offTarget() {
-        Target t = new Target();
-        t.enabled = false;
-        return t;
+    private static Extra extra(boolean enabled) {
+        Extra e = new Extra();
+        e.enabled = enabled;
+        return e;
     }
 
-    private static Target bullseyeTarget() {
-        Target t = new Target();
-        t.color = "#00FF00";
-        t.soundType = "levelup";
-        return t;
+    private static Extra bullseyeExtra() {
+        Extra e = extra(true);
+        e.custom = true;
+        e.style.color = "#00FF00";
+        e.style.soundType = "levelup";
+        return e;
     }
 
     private static Style killStyle() {

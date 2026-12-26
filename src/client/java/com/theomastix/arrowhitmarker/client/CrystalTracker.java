@@ -78,7 +78,7 @@ public class CrystalTracker {
         onBlockHit(pos, HitmarkerConfig.get().bell, false);
     }
 
-    private static void onBlockHit(BlockPos pos, HitmarkerConfig.Target target, boolean needsFire) {
+    private static void onBlockHit(BlockPos pos, HitmarkerConfig.Extra target, boolean needsFire) {
         var level = Minecraft.getInstance().level;
         var player = Minecraft.getInstance().player;
         if (!target.enabled || level == null || player == null || level != lastLevel) return;
@@ -92,7 +92,7 @@ public class CrystalTracker {
             if (needsFire && !burning) continue;
             if (hitsBlock(level, shot, Vec3.atCenterOf(pos), player)) {
                 iterator.remove(); // one marker per shot
-                HitmarkerHud.trigger(shot.style().with(target), true);
+                HitmarkerHud.trigger(target.apply(shot.style()), true);
                 return;
             }
         }
@@ -125,7 +125,7 @@ public class CrystalTracker {
 
         for (Shot shot : SHOTS.values()) {
             if (reaches(level, shot, crystal)) {
-                HitmarkerHud.trigger(shot.style().with(config.crystal), true);
+                HitmarkerHud.trigger(config.crystal.apply(shot.style()), true);
                 return;
             }
         }

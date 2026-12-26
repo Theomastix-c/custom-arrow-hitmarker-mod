@@ -17,9 +17,12 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 public class HitmarkerConfigScreen extends Screen {
-    private static final String[] TABS = {"Bow", "Crossbow", "Trident", "Kill", "General"};
+    private static final String[] TABS = {"Bow", "Crossbow", "Trident", "Kill", "Extras", "General"};
+    private static final int[] TAB_WIDTHS = {40, 62, 52, 40, 48, 52};
+    private static final String[] EXTRAS = {"End Crystal", "Target Block", "Bullseye", "TNT", "Bell"};
     private static final int KILL = 3;
-    private static final int GENERAL = 4;
+    private static final int EXTRA_TAB = 4;
+    private static final int GENERAL = 5;
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF"};
     private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink"};
     private static final String[] SIZES = {"Small", "Medium", "Large"};
@@ -29,6 +32,7 @@ public class HitmarkerConfigScreen extends Screen {
     private final String before = HitmarkerConfig.snapshot(); // for Cancel
     private int tab = 0;
     private int rowY;
+    private int extra = 0;
     private final List<Button> resetButtons = new ArrayList<>();
 
     // the reset arrow, drawn by hand because the font's symbol is tiny
@@ -58,22 +62,43 @@ public class HitmarkerConfigScreen extends Screen {
         };
     }
 
+    private static HitmarkerConfig.Extra extraOf(HitmarkerConfig config, int index) {
+        return switch (index) {
+            case 1 -> config.targetBlock;
+            case 2 -> config.bullseye;
+            case 3 -> config.tnt;
+            case 4 -> config.bell;
+            default -> config.crystal;
+        };
+    }
+
     @Override
     protected void init() {
         resetButtons.clear();
+        int tabX = width / 2 - 152;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
             // weapons on the left, the other pages set slightly apart
-            int x = width / 2 - 155 + i * 60 + (i >= KILL ? 10 : 0);
-            Button button = button(TABS[i], x, 4, 60, () -> tab = index);
+            if (i == KILL) tabX += 10;
+            Button button = button(TABS[i], tabX, 4, TAB_WIDTHS[i], () -> tab = index);
             button.active = i != tab; // the open tab is greyed out
+            tabX += TAB_WIDTHS[i];
         }
 
         rowY = tab == GENERAL ? 30 : 60; // General has no preview above it
+        var config = HitmarkerConfig.get();
+        var defaults = new HitmarkerConfig();
         if (tab == GENERAL) {
             generalRows();
+        } else if (tab == EXTRA_TAB) {
+            extraRows(extraOf(config, extra), extraOf(defaults, extra));
         } else {
-            styleRows();
+            if (tab == KILL) {
+                toggle("Kill Marker", null, config.killEnabled,
+                        () -> config.killEnabled = !config.killEnabled,
+                        () -> config.killEnabled = false);
+            }
+            styleRows(styleOf(config, tab), styleOf(defaults, tab));
         }
 
         int bottom = height - 24;
@@ -84,18 +109,41 @@ public class HitmarkerConfigScreen extends Screen {
         button("Apply Changes", width / 2 + 2, bottom, 153, this::onClose);
     }
 
-    private void styleRows() {
-        var config = HitmarkerConfig.get();
-        var style = styleOf(config, tab);
-        var fallback = styleOf(new HitmarkerConfig(), tab);
-        int x = width / 2 - 20;
+    private void extraRows(HitmarkerConfig.Extra current, HitmarkerConfig.Extra fallback) {
+        // first row: which object, and what it shows
+        button(EXTRAS[extra] + " >", width / 2 - 155, rowY, 130,
+                () -> extra = (extra + 1) % EXTRAS.length);
+        String mode = !current.enabled ? "\u00A7cOff" : current.custom ? "Custom" : "Weapon";
+        button("Marker: " + mode, width / 2 - 20, rowY, 150, () -> {
+            if (!current.enabled) {
+                current.enabled = true;
+                current.custom = false;
+            } else if (!current.custom) {
+                current.custom = true;
+            } else {
+                current.enabled = false;
+            }
+        });
+        resetButtons.add(button("", width / 2 + 134, rowY, 20, () -> {
+            current.enabled = fallback.enabled;
+            current.custom = fallback.custom;
+            current.style = fallback.style;
+        }));
+        rowY += 22;
 
-        if (tab == KILL) {
-            toggle("Kill Marker", null,
-                    config.killEnabled,
-                    () -> config.killEnabled = !config.killEnabled,
-                    () -> config.killEnabled = false);
+        if (current.enabled && current.custom) {
+            styleRows(current.style, fallback.style);
+        } else {
+            String info = current.enabled ? "Uses your bow, crossbow or trident marker"
+                    : "No marker for this";
+            int w = font.width(info);
+            addRenderableWidget(new StringWidget(width / 2 - w / 2, rowY + 8, w, 20,
+                    Component.literal(info), font));
         }
+    }
+
+    private void styleRows(HitmarkerConfig.Style style, HitmarkerConfig.Style fallback) {
+        int x = width / 2 - 20;
 
         row("Design", null,
                 cycle(style.design, x, 150,
@@ -164,22 +212,6 @@ public class HitmarkerConfigScreen extends Screen {
         toggle("Players", "Show hitmarkers when you hit players.", config.player.enabled,
                 () -> config.player.enabled = !config.player.enabled,
                 () -> config.player.enabled = true);
-        toggle("End Crystals", "Show hitmarkers when you hit end crystals.", config.crystal.enabled,
-                () -> config.crystal.enabled = !config.crystal.enabled,
-                () -> config.crystal.enabled = false);
-        toggle("Target Block", "Show hitmarkers when you hit target blocks.", config.targetBlock.enabled,
-                () -> config.targetBlock.enabled = !config.targetBlock.enabled,
-                () -> config.targetBlock.enabled = true);
-        toggle("Bullseye", "A green marker and level-up sound for a full 15 signal.", config.bullseye.enabled,
-                () -> config.bullseye.enabled = !config.bullseye.enabled,
-                () -> config.bullseye.enabled = true);
-        toggle("TNT", "Show hitmarkers when your flaming arrow lights TNT.", config.tnt.enabled,
-                () -> config.tnt.enabled = !config.tnt.enabled,
-                () -> config.tnt.enabled = false);
-        toggle("Bell", "Show hitmarkers when your shot rings a bell.", config.bell.enabled,
-                () -> config.bell.enabled = !config.bell.enabled,
-                () -> config.bell.enabled = false);
-
         // set apart from the other rows; Cancel still undoes it
         button("\u00A7cReset All Settings", width / 2 - 75, rowY, 150, HitmarkerConfig::reset);
     }
@@ -244,7 +276,13 @@ public class HitmarkerConfigScreen extends Screen {
         if (tab == GENERAL) return;
 
         // preview with a fake crosshair
-        var style = styleOf(HitmarkerConfig.get(), tab);
+        var config = HitmarkerConfig.get();
+        var style = styleOf(config, tab);
+        if (tab == EXTRA_TAB) {
+            var current = extraOf(config, extra);
+            if (!current.enabled) return;
+            style = current.apply(config.bow);
+        }
         int x = width / 2;
         int y = 42;
         graphics.fill(x - 4, y, x + 5, y + 1, 0xFFAAAAAA);
